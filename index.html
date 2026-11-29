@@ -3,97 +3,188 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Genehmigungsprüfung Baumschutz Hamburg</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Antraghilfe Baumschutz Hamburg</title>
+<meta name="description" content="Prüfen Sie kostenlos, ob Ihr Baum nach der Hamburger Baumschutzverordnung geschützt ist – und erstellen Sie den passenden Antrag.">
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
 <div class="wrap">
 
-  <header class="page">
-    <h1>Genehmigungsprüfung Baumschutz Hamburg</h1>
-    <p>Interner Entscheidungsbaum-Rechner nach der Hamburgischen Baumschutzverordnung (HmbBaumSchVO) 2023. Grundlage ausschließlich der amtliche Verordnungstext sowie eigene frühere Antragsunterlagen — keine Inhalte aus Drittgutachten.</p>
+  <header class="page no-print">
+    <h1>Antraghilfe Baumschutz Hamburg</h1>
+    <p>Prüfen Sie kostenlos, ob Ihr Baum nach der Hamburgischen Baumschutzverordnung (BaumschutzVO 2023) geschützt ist und ob Ihre Maßnahme eine Genehmigung braucht. Den passenden Antrag erstellen Sie anschließend mit wenigen Klicks.</p>
   </header>
 
-  <section class="card" id="card-schritt1">
-    <span class="step-label">Schritt 1</span>
-    <h2>Grundprüfung: Genehmigungspflicht</h2>
-    <p class="sub">Angaben zum Baum / Gehölz.</p>
+  <div id="meldung" class="hinweis-box hidden no-print" role="status"></div>
 
-    <div class="field">
-      <label for="wuchsform">Wuchsform</label>
-      <select id="wuchsform">
-        <option value="einzelbaum">Einzelbaum</option>
-        <option value="mehrstaemmig">Mehrstämmiger Baum</option>
-        <option value="baumgruppe_reihe">Baumgruppe / Baumreihe</option>
-        <option value="hecke">Hecke</option>
-      </select>
-    </div>
+  <!-- SCHNELLCHECK -->
+  <div id="bereich-check" class="no-print">
+    <section class="card" id="card-schritt1">
+      <span class="step-label">Schritt 1 · kostenlos</span>
+      <h2>Ist der Baum geschützt?</h2>
+      <p class="sub">Angaben zum Baum bzw. Gehölz.</p>
 
-    <div class="checkbox-row">
-      <input type="checkbox" id="istObstbaum">
-      <label for="istObstbaum">Obstbaum</label>
-    </div>
-    <div class="checkbox-row hidden" id="row-walnuss">
-      <input type="checkbox" id="istWalnussEsskastanie">
-      <label for="istWalnussEsskastanie">davon Walnuss oder Esskastanie (bleibt geschützt)</label>
-    </div>
-
-    <div id="felder-einzelbaum" class="field-row">
       <div class="field">
-        <label for="stammumfang">Stammumfang (cm, Höhe 130 cm)</label>
-        <input type="number" id="stammumfang" min="0" placeholder="z. B. 95">
+        <label for="wuchsform">Wuchsform</label>
+        <select id="wuchsform">
+          <option value="einzelbaum">Einzelbaum</option>
+          <option value="mehrstaemmig">Mehrstämmiger Baum</option>
+          <option value="baumgruppe_reihe">Baumgruppe / Baumreihe</option>
+          <option value="hecke">Hecke</option>
+        </select>
       </div>
-    </div>
 
-    <div id="felder-mehrstaemmig" class="field-row hidden">
-      <div class="field">
-        <label for="staemme">Stammumfänge aller Stämme (cm, mit Komma getrennt)</label>
-        <input type="text" id="staemme" placeholder="z. B. 35, 55, 40">
+      <div class="checkbox-row">
+        <input type="checkbox" id="istObstbaum">
+        <label for="istObstbaum">Obstbaum</label>
       </div>
-    </div>
-
-    <div id="felder-gruppe" class="field-row hidden">
-      <div class="field">
-        <label for="staemmeGruppe">Stammumfänge in der Gruppe/Reihe (cm, mit Komma getrennt)</label>
-        <input type="text" id="staemmeGruppe" placeholder="z. B. 35, 55, 40">
+      <div class="checkbox-row hidden" id="row-walnuss">
+        <input type="checkbox" id="istWalnussEsskastanie">
+        <label for="istWalnussEsskastanie">davon Walnuss oder Esskastanie</label>
       </div>
-      <div class="field">
-        <label for="eigenerUmfang">Umfang des geprüften Einzelbaums (cm)</label>
-        <input type="number" id="eigenerUmfang" min="0" placeholder="z. B. 35">
+
+      <div id="felder-einzelbaum" class="field-row">
+        <div class="field">
+          <label for="stammumfang">Stammumfang in cm</label>
+          <input type="number" id="stammumfang" min="0" inputmode="decimal" placeholder="z. B. 95">
+        </div>
       </div>
-    </div>
-
-    <div id="felder-hecke" class="field-row hidden">
-      <div class="field">
-        <label for="hoehe">Höhe der Hecke (cm)</label>
-        <input type="number" id="hoehe" min="0" placeholder="z. B. 120">
+      <div id="felder-mehrstaemmig" class="field-row hidden">
+        <div class="field">
+          <label for="staemme">Stammumfänge aller Stämme in cm (mit Komma getrennt)</label>
+          <input type="text" id="staemme" placeholder="z. B. 35, 55, 40">
+        </div>
       </div>
-    </div>
+      <div id="felder-gruppe" class="field-row hidden">
+        <div class="field">
+          <label for="staemmeGruppe">Stammumfänge in der Gruppe/Reihe in cm (mit Komma getrennt)</label>
+          <input type="text" id="staemmeGruppe" placeholder="z. B. 35, 55, 40">
+        </div>
+        <div class="field">
+          <label for="eigenerUmfang">Umfang des betroffenen Baums in cm</label>
+          <input type="number" id="eigenerUmfang" min="0" inputmode="decimal" placeholder="z. B. 35">
+        </div>
+      </div>
+      <div id="felder-hecke" class="field-row hidden">
+        <div class="field">
+          <label for="hoehe">Höhe der Hecke in cm</label>
+          <input type="number" id="hoehe" min="0" inputmode="decimal" placeholder="z. B. 120">
+        </div>
+      </div>
 
-    <button class="primary" id="btn-pruefen">Prüfen</button>
-    <div id="ergebnis-schritt1" class="result hidden" style="margin-top:18px;"></div>
-  </section>
+      <button class="primary" id="btn-pruefen">Kostenlos prüfen</button>
+      <div id="ergebnis-schritt1" class="result hidden" style="margin-top:18px;"></div>
+    </section>
 
-  <section class="card hidden" id="card-schritt2">
-    <span class="step-label">Schritt 2</span>
-    <h2>Kategorie wählen</h2>
-    <p class="sub">Welche Maßnahme ist geplant?</p>
+    <section class="card hidden" id="card-schritt2">
+      <span class="step-label">Schritt 2 · kostenlos</span>
+      <h2>Was ist geplant?</h2>
+      <p class="sub">Wählen Sie die Maßnahme.</p>
 
-    <div class="cat-choice">
-      <button class="cat-btn" data-cat="lichtraumprofil">Lichtraumprofil<span class="desc">Rückschnitt über Verkehrswegen</span></button>
-      <button class="cat-btn" data-cat="wurzelraum">Eingriff Wurzelraum<span class="desc">Grabung oder Auffüllung</span></button>
-      <button class="cat-btn" data-cat="baumschaeden">Baumschäden<span class="desc">Untersuchung oder Fällung</span></button>
-    </div>
+      <div class="cat-choice">
+        <button class="cat-btn" data-cat="lichtraumprofil">Rückschnitt<span class="desc">Lichtraumprofil über Wegen</span></button>
+        <button class="cat-btn" data-cat="wurzelraum">Arbeiten am Wurzelbereich<span class="desc">Graben oder Aufschütten</span></button>
+        <button class="cat-btn" data-cat="baumschaeden">Baumschäden<span class="desc">Untersuchung oder Fällung</span></button>
+      </div>
 
-    <div id="unterfragen"></div>
-    <div id="ergebnis-schritt2" class="result hidden" style="margin-top:14px;"></div>
-  </section>
+      <div id="unterfragen"></div>
+      <div id="ergebnis-schritt2" class="result hidden" style="margin-top:14px;"></div>
+    </section>
 
-  <footer class="page">
-    Internes Arbeitswerkzeug · keine Rechtsberatung · Ergebnisse vor Antragstellung gegen den Verordnungstext im Original prüfen
+    <!-- TARIFE -->
+    <section class="card" id="card-tarife">
+      <span class="step-label">Leistungen</span>
+      <h2>Vom Check zum fertigen Antrag</h2>
+      <p class="sub">Starten Sie kostenlos. Wenn Sie einen Antrag brauchen, wählen Sie eine der Stufen.</p>
+      <div id="tarife" class="tarife"></div>
+
+      <div id="kauf" class="kauf hidden">
+        <p id="kauf-text"></p>
+        <div class="checkbox-row align-top">
+          <input type="checkbox" id="zustimmung">
+          <label for="zustimmung">Ich akzeptiere die <a href="rechtliches.html#agb" target="_blank">AGB</a> und habe die <a href="rechtliches.html#datenschutz" target="_blank">Datenschutzhinweise</a> gelesen. Ich stimme ausdrücklich zu, dass mit der Leistung vor Ablauf der Widerrufsfrist begonnen wird, und weiß, dass ich dadurch mein <a href="rechtliches.html#widerruf" target="_blank">Widerrufsrecht</a> verliere.</label>
+        </div>
+        <button class="primary" id="btn-kaufen">Weiter zur Zahlung</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- NACH DER ZAHLUNG -->
+  <div id="bereich-voll" class="hidden">
+    <section class="card no-print">
+      <span class="step-label" id="voll-tarif"></span>
+      <h2>Ihre vollständige Auswertung</h2>
+      <div id="voll-ergebnis"></div>
+    </section>
+
+    <section class="card no-print" id="card-antragsdaten">
+      <span class="step-label">Antragsentwurf</span>
+      <h2>Angaben für den Antrag</h2>
+      <p class="sub">Diese Angaben bleiben in Ihrem Browser und werden nicht an uns übertragen.</p>
+      <form id="antrag-form" class="antrag-form">
+        <fieldset>
+          <legend>Antragsteller/in</legend>
+          <div class="field"><label for="a_name">Name</label><input type="text" id="a_name" autocomplete="name"></div>
+          <div class="field"><label for="a_anschrift">Anschrift</label><input type="text" id="a_anschrift" autocomplete="street-address"></div>
+          <div class="field-row">
+            <div class="field"><label for="a_telefon">Telefon</label><input type="text" id="a_telefon" autocomplete="tel"></div>
+            <div class="field"><label for="a_email">E-Mail</label><input type="text" id="a_email" autocomplete="email"></div>
+          </div>
+          <div class="field">
+            <label for="a_rolle">Sie sind</label>
+            <select id="a_rolle">
+              <option>Eigentümer/in des Grundstücks</option>
+              <option>dinglich Berechtigte/r (z. B. Erbbauberechtigte/r)</option>
+              <option>bevollmächtigt durch den/die Eigentümer/in</option>
+            </select>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Standort</legend>
+          <div class="field">
+            <label for="a_bezirk">Bezirksamt</label>
+            <select id="a_bezirk">
+              <option>Altona</option><option>Bergedorf</option><option>Eimsbüttel</option>
+              <option>Hamburg-Mitte</option><option>Hamburg-Nord</option><option>Harburg</option><option>Wandsbek</option>
+            </select>
+          </div>
+          <div class="field"><label for="a_strasse">Straße und Hausnummer</label><input type="text" id="a_strasse"></div>
+          <div class="field-row">
+            <div class="field"><label for="a_plz">PLZ</label><input type="text" id="a_plz" inputmode="numeric" maxlength="5"></div>
+            <div class="field"><label for="a_flurstueck">Flurstück</label><input type="text" id="a_flurstueck"></div>
+            <div class="field"><label for="a_gemarkung">Gemarkung</label><input type="text" id="a_gemarkung"></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Baum</legend>
+          <div class="field-row">
+            <div class="field"><label for="a_art">Baumart (deutsch / lateinisch)</label><input type="text" id="a_art" placeholder="z. B. Stieleiche / Quercus robur"></div>
+            <div class="field"><label for="a_krone">Kronendurchmesser in m</label><input type="number" id="a_krone" min="0" step="0.5"></div>
+          </div>
+          <div class="field"><label for="a_grund">Grund der Maßnahme</label><textarea id="a_grund" rows="3" placeholder="kurz und sachlich, z. B. Schrägstand zum Nachbarhaus, Stammfäule, Gefahr von Windwurf"></textarea></div>
+          <div class="field"><label for="a_zeitpunkt">Geplanter Zeitpunkt</label><input type="text" id="a_zeitpunkt" placeholder="z. B. Januar 2027"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Ersatzpflanzung (Vorschlag)</legend>
+          <div class="field-row">
+            <div class="field"><label for="a_ersatz_art">Art</label><input type="text" id="a_ersatz_art" placeholder="z. B. Feldahorn / Acer campestre"></div>
+            <div class="field"><label for="a_ersatz_anzahl">Anzahl</label><input type="number" id="a_ersatz_anzahl" min="0"></div>
+          </div>
+          <div class="field"><label for="a_ersatz_ort">Standort der Ersatzpflanzung</label><input type="text" id="a_ersatz_ort"></div>
+        </fieldset>
+        <div class="button-row">
+          <button type="button" class="primary" id="btn-drucken">Antrag anzeigen und drucken / als PDF speichern</button>
+          <a class="secondary hidden" id="btn-pruefauftrag">Antrag zur Prüfung an das Sachverständigenbüro senden</a>
+        </div>
+      </form>
+    </section>
+
+    <article id="antrag-dokument" class="antrag-dokument hidden"></article>
+  </div>
+
+  <footer class="page no-print">
+    Keine Rechtsberatung · Ergebnisse beruhen auf der BaumschutzVO Hamburg 2023 und DIN 18920:2026-06 ·
+    <a href="rechtliches.html#impressum">Impressum</a> · <a href="rechtliches.html#datenschutz">Datenschutz</a> · <a href="rechtliches.html#agb">AGB</a> · <a href="rechtliches.html#widerruf">Widerruf</a>
   </footer>
 </div>
 

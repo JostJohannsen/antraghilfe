@@ -1,11 +1,41 @@
-import { pruefeGenehmigungspflicht } from "./01-genehmigungspflicht.js";
-import {
-  schritt2_lichtraumprofil,
-  schritt2_wurzelraumeingriff,
-  schritt2_baumschaeden,
-} from "./02-kategorielogik.js";
-
+// Oberfläche der Antraghilfe. Die Entscheidungslogik läuft auf dem Server (/api/*).
 const $ = (id) => document.getElementById(id);
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const speicher = {
+  lesen(k) {
+    try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; }
+  },
+  schreiben(k, v) {
+    try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* privat/gesperrt */ }
+  },
+};
+
+function meldung(text, art = "warn") {
+  const box = $("meldung");
+  box.textContent = text;
+  box.classList.toggle("hidden", !text);
+  box.dataset.art = art;
+}
+
+async function apiAufruf(pfad, body) {
+  const res = await fetch(pfad, body
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+    : undefined);
+  const daten = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(daten.fehler ?? "Unbekannter Fehler");
+  return daten;
+}
+
+function konfidenzBadge(k) {
+  const label = k === "unsicher" ? "fachlich unsicher" : k === "sicher" ? "rechtlich belegt" : "fachlich belegt";
+  return `<span class="badge ${esc(k)}">${label}</span>`;
+}
+
+const euro = (cent) => (cent / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+
+/* ---------------- Schritt 1 ---------------- */
 
 const wuchsformSelect = $("wuchsform");
 const feldGruppen = {
@@ -15,92 +45,72 @@ const feldGruppen = {
   hecke: $("felder-hecke"),
 };
 function updateFelder() {
-  Object.entries(feldGruppen).forEach(([key, el]) => {
-    el.classList.toggle("hidden", key !== wuchsformSelect.value);
-  });
+  Object.entries(feldGruppen).forEach(([key, el]) => el.classList.toggle("hidden", key !== wuchsformSelect.value));
 }
 wuchsformSelect.addEventListener("change", updateFelder);
 updateFelder();
 
-const istObstbaum = $("istObstbaum");
-istObstbaum.addEventListener("change", () => {
-  $("row-walnuss").classList.toggle("hidden", !istObstbaum.checked);
+$("istObstbaum").addEventListener("change", () => {
+  $("row-walnuss").classList.toggle("hidden", !$("istObstbaum").checked);
 });
 
-function parseList(str) {
-  return (str || "").split(",").map((s) => parseFloat(s.trim().replace(/\s/g, ""))).filter((n) => !isNaN(n));
-}
+const parseList = (str) =>
+  (str || "").split(/[,;]/).map((s) => parseFloat(s.trim().replace(/\s/g, ""))).filter((n) => !isNaN(n));
+const num = (id) => {
+  const v = parseFloat($(id).value);
+  return isNaN(v) ? 0 : v;
+};
 
-function konfidenzBadge(k) {
-  const label = k === "unsicher" ? "fachlich unsicher" : k === "sicher" ? "sicher" : "grundsatz sicher";
-  return `<span class="badge ${k}">${label}</span>`;
-}
-
-$("btn-pruefen").addEventListener("click", () => {
+function leseSchritt1() {
   const wuchsform = wuchsformSelect.value;
-  const input = {
+  const s1 = {
     wuchsform,
-    ist_obstbaum: istObstbaum.checked,
+    ist_obstbaum: $("istObstbaum").checked,
     ist_walnuss_oder_esskastanie: $("istWalnussEsskastanie").checked,
   };
-
-  if (wuchsform === "einzelbaum") {
-    input.stammumfang_cm = parseFloat($("stammumfang").value) || 0;
-  } else if (wuchsform === "mehrstaemmig") {
-    input.stammumfaenge_cm = parseList($("staemme").value);
-  } else if (wuchsform === "baumgruppe_reihe") {
-    input.stammumfaenge_cm = parseList($("staemmeGruppe").value);
-    input.stammumfang_cm = parseFloat($("eigenerUmfang").value) || 0;
-  } else if (wuchsform === "hecke") {
-    input.hoehe_cm = parseFloat($("hoehe").value) || 0;
+  if (wuchsform === "einzelbaum") s1.stammumfang_cm = num("stammumfang");
+  if (wuchsform === "mehrstaemmig") s1.stammumfaenge_cm = parseList($("staemme").value);
+  if (wuchsform === "baumgruppe_reihe") {
+    s1.stammumfaenge_cm = parseList($("staemmeGruppe").value);
+    s1.stammumfang_cm = num("eigenerUmfang");
   }
+  if (wuchsform === "hecke") s1.hoehe_cm = num("hoehe");
+  return s1;
+}
 
-  const ergebnis = pruefeGenehmigungspflicht(input);
+let aktuelleEingaben = null;
 
-  const box = $("ergebnis-schritt1");
-  box.className = "result " + (ergebnis.geschuetzt ? "crit" : "ok");
-  box.innerHTML = `
-    <div class="result-headline">${ergebnis.geschuetzt ? "Genehmigungspflichtig" : "Nicht genehmigungspflichtig"}</div>
-    <p>${konfidenzBadge(ergebnis.konfidenz)}</p>
-    <p>${ergebnis.ergebnis}</p>
-    <div class="quelle-box"><strong>Quelle:</strong> ${ergebnis.quelle}</div>
-  `;
+$("btn-pruefen").addEventListener("click", async () => {
+  meldung("");
+  try {
+    const eingaben = { schritt1: leseSchritt1() };
+    const r = await apiAufruf("/api/schnellcheck", { eingaben });
+    aktuelleEingaben = r.eingaben;
+    speicher.schreiben("eingaben", aktuelleEingaben);
 
-  const card2 = $("card-schritt2");
-  if (ergebnis.geschuetzt) {
-    card2.classList.remove("hidden");
-  } else {
-    card2.classList.add("hidden");
-    $("unterfragen").innerHTML = "";
-    $("ergebnis-schritt2").classList.add("hidden");
+    const box = $("ergebnis-schritt1");
+    box.className = "result " + (r.schritt1.geschuetzt ? "crit" : "ok");
+    box.innerHTML = `
+      <div class="result-headline">${r.schritt1.geschuetzt ? "Geschützt – Eingriffe brauchen in der Regel eine Genehmigung" : "Nicht geschützt nach der BaumschutzVO"}</div>
+      <p>${konfidenzBadge(r.schritt1.konfidenz)}</p>
+      <p>${esc(r.schritt1.ergebnis)}</p>
+      ${r.schritt1.geschuetzt ? "" : "<p>Artenschutz (z. B. Brutvögel) gilt trotzdem. Im Zweifel fachlich beraten lassen.</p>"}
+      <div class="quelle-box"><strong>Quelle:</strong> ${esc(r.schritt1.quelle)}</div>`;
+
+    const card2 = $("card-schritt2");
+    card2.classList.toggle("hidden", !r.schritt1.geschuetzt);
+    if (!r.schritt1.geschuetzt) {
+      $("unterfragen").innerHTML = "";
+      $("ergebnis-schritt2").classList.add("hidden");
+    } else {
+      card2.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  } catch (e) {
+    meldung(e.message);
   }
 });
 
-function renderErgebnis2(ergebnis) {
-  const box = $("ergebnis-schritt2");
-  box.className = "result " + (ergebnis.genehmigungspflichtig === true ? "crit" : "ok");
-
-  const zusatz = ergebnis.zusatzauflagen
-    ? "<p><strong>Zusätzliche Auflagen:</strong></p><ul>" + ergebnis.zusatzauflagen.map((a) => `<li>${a}</li>`).join("") + "</ul>"
-    : "";
-  const zeitraum = ergebnis.zeitraumHinweis ? `<p>${ergebnis.zeitraumHinweis}</p>` : "";
-  const naechster = ergebnis.naechsterSchritt ? `<p><strong>Nächster Schritt:</strong> ${ergebnis.naechsterSchritt}</p>` : "";
-  const hinweis = ergebnis.hinweis ? `<div class="hinweis-box"><strong>Hinweis:</strong> ${ergebnis.hinweis}</div>` : "";
-  const headline =
-    ergebnis.genehmigungspflichtig === null
-      ? "Kein Antrag in diesem Schritt"
-      : ergebnis.genehmigungspflichtig
-        ? "Genehmigung erforderlich"
-        : "Vermutlich freigestellt";
-
-  box.innerHTML = `
-    <div class="result-headline">${headline}</div>
-    <p>${konfidenzBadge(ergebnis.konfidenz)}</p>
-    <p>${ergebnis.ergebnis}</p>
-    ${zeitraum}${zusatz}${naechster}${hinweis}
-    <div class="quelle-box"><strong>Quelle:</strong> ${ergebnis.quelle}</div>
-  `;
-}
+/* ---------------- Schritt 2 ---------------- */
 
 const unterfragen = {
   lichtraumprofil: {
@@ -108,62 +118,303 @@ const unterfragen = {
       <div class="field">
         <label for="anliegerpflicht">Grund des Rückschnitts</label>
         <select id="anliegerpflicht">
-          <option value="ja">Erfüllung der Anliegerpflicht nach § 23 Abs. 5 Hamburgisches Wegegesetz (Freihaltung Lichtraumprofil über einem Weg)</option>
-          <option value="nein">Anderer Grund / keine Anliegerpflicht einschlägig</option>
+          <option value="ja">Freihalten des Lichtraumprofils über einem Weg (Anliegerpflicht nach § 23 Abs. 5 Hamburgisches Wegegesetz)</option>
+          <option value="nein">Anderer Grund</option>
         </select>
-      </div>
-      <button class="primary" id="btn-sub">Prüfen</button>`,
-    pruefe: () => schritt2_lichtraumprofil($("anliegerpflicht").value === "ja"),
+      </div>`,
+    lesen: () => ({ kategorie: "lichtraumprofil", anliegerpflicht: $("anliegerpflicht").value === "ja" }),
   },
   wurzelraum: {
     html: `
       <div class="field">
-        <label for="imWurzelbereich">Lage des Eingriffs</label>
+        <label for="imWurzelbereich">Wo wird gearbeitet?</label>
         <select id="imWurzelbereich">
-          <option value="ja">innerhalb Kronentraufe + 1,5 m (Hecke: + 0,5 m)</option>
-          <option value="nein">außerhalb dieses Bereichs</option>
+          <option value="ja">unter der Krone oder bis 1,5 m darüber hinaus (bei Hecken bis 0,5 m)</option>
+          <option value="nein">weiter entfernt</option>
         </select>
       </div>
       <div class="field">
-        <label for="art">Art des Eingriffs</label>
+        <label for="art">Art der Arbeiten</label>
         <select id="art">
-          <option value="grabung">Grabung</option>
-          <option value="auffuellung">Auffüllung</option>
+          <option value="grabung">Graben, Ausschachten, Leitungen verlegen</option>
+          <option value="auffuellung">Boden aufschütten</option>
         </select>
-      </div>
-      <button class="primary" id="btn-sub">Prüfen</button>`,
-    pruefe: () => schritt2_wurzelraumeingriff($("art").value, $("imWurzelbereich").value === "ja"),
+      </div>`,
+    lesen: () => ({ kategorie: "wurzelraum", art: $("art").value, imWurzelbereich: $("imWurzelbereich").value === "ja" }),
   },
   baumschaeden: {
     html: `
       <div class="field">
         <label for="entscheidung">Vorgehen</label>
         <select id="entscheidung">
-          <option value="untersuchung">Eingehende Untersuchung</option>
-          <option value="faellung">Fällung</option>
+          <option value="untersuchung">Baum zunächst untersuchen lassen</option>
+          <option value="faellung">Baum fällen</option>
         </select>
       </div>
       <div class="field hidden" id="datum-feld">
         <label for="datum">Geplantes Datum</label>
         <input type="date" id="datum">
-      </div>
-      <button class="primary" id="btn-sub">Prüfen</button>`,
+      </div>`,
     init: () => {
       const sel = $("entscheidung");
       sel.addEventListener("change", () => $("datum-feld").classList.toggle("hidden", sel.value !== "faellung"));
     },
-    pruefe: () => schritt2_baumschaeden($("entscheidung").value, $("datum").value || null),
+    lesen: () => ({ kategorie: "baumschaeden", entscheidung: $("entscheidung").value, datum: $("datum").value || undefined }),
   },
 };
+
+let aktiveKategorie = null;
 
 document.querySelectorAll(".cat-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".cat-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     $("ergebnis-schritt2").classList.add("hidden");
-    const cfg = unterfragen[btn.dataset.cat];
-    $("unterfragen").innerHTML = cfg.html;
+    aktiveKategorie = btn.dataset.cat;
+    const cfg = unterfragen[aktiveKategorie];
+    $("unterfragen").innerHTML = cfg.html + `<button class="primary" id="btn-sub">Kostenlos prüfen</button>`;
     cfg.init?.();
-    $("btn-sub").addEventListener("click", () => renderErgebnis2(cfg.pruefe()));
+    $("btn-sub").addEventListener("click", pruefeSchritt2);
   });
 });
+
+async function pruefeSchritt2() {
+  meldung("");
+  try {
+    const eingaben = { schritt1: leseSchritt1(), schritt2: unterfragen[aktiveKategorie].lesen() };
+    const r = await apiAufruf("/api/schnellcheck", { eingaben });
+    aktuelleEingaben = r.eingaben;
+    speicher.schreiben("eingaben", aktuelleEingaben);
+
+    const s2 = r.schritt2;
+    const box = $("ergebnis-schritt2");
+    const headline =
+      s2.genehmigungspflichtig === null ? "Noch kein Antrag nötig – zuerst untersuchen lassen"
+      : s2.genehmigungspflichtig ? "Genehmigung erforderlich"
+      : "Voraussichtlich keine Genehmigung erforderlich";
+    box.className = "result " + (s2.genehmigungspflichtig ? "crit" : "ok");
+    box.innerHTML = `
+      <div class="result-headline">${headline}</div>
+      <p>${konfidenzBadge(s2.konfidenz)}</p>
+      <div class="gesperrt">
+        <p><strong>Im Antragspaket enthalten:</strong></p>
+        <ul>${s2.gesperrt.map((g) => `<li>🔒 ${esc(g)}</li>`).join("")}</ul>
+        <button class="primary" id="btn-zu-tarifen">Antrag erstellen</button>
+      </div>`;
+    $("btn-zu-tarifen").addEventListener("click", () => $("card-tarife").scrollIntoView({ behavior: "smooth" }));
+  } catch (e) {
+    meldung(e.message);
+  }
+}
+
+/* ---------------- Tarife & Kauf ---------------- */
+
+let gewaehlterTarif = null;
+let bezahlungAktiv = false;
+
+async function ladeTarife() {
+  try {
+    const { tarife, bezahlungAktiv: aktiv } = await apiAufruf("/api/tarife");
+    bezahlungAktiv = aktiv;
+    $("tarife").innerHTML = tarife.map((t) => `
+      <div class="tarif ${t.id === "antragspaket" ? "empfohlen" : ""}">
+        ${t.id === "antragspaket" ? '<span class="tarif-band">Beliebt</span>' : ""}
+        <h3>${esc(t.name)}</h3>
+        <p class="preis">${t.kostenlos ? "kostenlos" : t.preisCent ? euro(t.preisCent) : "Preis folgt"}</p>
+        <p class="steuer">${esc(t.steuerhinweis)}</p>
+        <p class="tarif-desc">${esc(t.beschreibung)}</p>
+        <ul>${t.leistungen.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+        ${t.kostenlos
+          ? `<button class="secondary" data-start>Jetzt prüfen</button>`
+          : `<button class="primary" data-tarif="${esc(t.id)}" data-name="${esc(t.name)}" data-preis="${t.preisCent ?? ""}" ${t.preisCent && aktiv ? "" : "disabled"}>${t.preisCent && aktiv ? "Auswählen" : "Bald verfügbar"}</button>`}
+      </div>`).join("");
+
+    $("tarife").querySelector("[data-start]")?.addEventListener("click", () =>
+      $("card-schritt1").scrollIntoView({ behavior: "smooth" }));
+    $("tarife").querySelectorAll("[data-tarif]").forEach((b) =>
+      b.addEventListener("click", () => {
+        gewaehlterTarif = b.dataset.tarif;
+        $("kauf").classList.remove("hidden");
+        $("kauf-text").innerHTML = `Gewählt: <strong>${esc(b.dataset.name)}</strong> für ${euro(Number(b.dataset.preis))}.` +
+          (aktuelleEingaben?.schritt2 ? "" : " <em>Bitte zuerst Schritt 1 und 2 oben ausfüllen und prüfen.</em>");
+        $("kauf").scrollIntoView({ behavior: "smooth", block: "center" });
+      }));
+  } catch {
+    $("tarife").innerHTML = "<p>Die Tarife konnten nicht geladen werden.</p>";
+  }
+}
+
+$("btn-kaufen").addEventListener("click", async () => {
+  meldung("");
+  if (!aktuelleEingaben?.schritt2) return meldung("Bitte zuerst Schritt 1 und 2 ausfüllen und prüfen.");
+  if (!$("zustimmung").checked) return meldung("Bitte bestätigen Sie AGB und Widerrufshinweis.");
+  const btn = $("btn-kaufen");
+  btn.disabled = true;
+  btn.textContent = "Weiterleitung …";
+  try {
+    const { url } = await apiAufruf("/api/checkout", { tarif: gewaehlterTarif, eingaben: aktuelleEingaben, zustimmung: true });
+    window.location.href = url;
+  } catch (e) {
+    meldung(e.message);
+    btn.disabled = false;
+    btn.textContent = "Weiter zur Zahlung";
+  }
+});
+
+/* ---------------- Nach der Zahlung ---------------- */
+
+let vollDaten = null;
+
+function renderVoll(d) {
+  const s1 = d.schritt1;
+  const s2 = d.schritt2;
+  let html = `
+    <div class="result ${s1.geschuetzt ? "crit" : "ok"}">
+      <div class="result-headline">Schutzstatus</div>
+      <p>${konfidenzBadge(s1.konfidenz)} ${esc(s1.ergebnis)}</p>
+      <div class="quelle-box"><strong>Quelle:</strong> ${esc(s1.quelle)}</div>
+    </div>`;
+  if (s2) {
+    const liste = (titel, arr) => arr?.length ? `<p><strong>${titel}</strong></p><ul>${arr.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "";
+    html += `
+      <div class="result ${s2.genehmigungspflichtig ? "crit" : "ok"}" style="margin-top:14px">
+        <div class="result-headline">Maßnahme</div>
+        <p>${konfidenzBadge(s2.konfidenz)} ${esc(s2.ergebnis)}</p>
+        ${s2.zeitraumHinweis ? `<p>${esc(s2.zeitraumHinweis)}</p>` : ""}
+        ${liste("Auflagen und Anforderungen:", s2.zusatzauflagen)}
+        ${s2.naechsterSchritt ? `<p><strong>Nächster Schritt:</strong> ${esc(s2.naechsterSchritt)}</p>` : ""}
+        ${s2.hinweis ? `<div class="hinweis-box"><strong>Hinweis:</strong> ${esc(s2.hinweis)}</div>` : ""}
+        <div class="quelle-box"><strong>Quelle:</strong> ${esc(s2.quelle)}</div>
+      </div>`;
+  }
+  $("voll-ergebnis").innerHTML = html;
+  $("voll-tarif").textContent = `Gebucht: ${d.tarifName}`;
+
+  // Formularfelder vorbelegen bzw. aus dem Browser wiederherstellen
+  const gespeichert = speicher.lesen("antragsdaten") ?? {};
+  document.querySelectorAll("#antrag-form [id^=a_]").forEach((el) => {
+    if (gespeichert[el.id] !== undefined) el.value = gespeichert[el.id];
+    el.addEventListener("input", () => {
+      const daten = speicher.lesen("antragsdaten") ?? {};
+      daten[el.id] = el.value;
+      speicher.schreiben("antragsdaten", daten);
+    });
+  });
+
+  if (d.tarif === "pruefung") {
+    const link = $("btn-pruefauftrag");
+    link.classList.remove("hidden");
+    link.addEventListener("click", (ev) => {
+      if (!d.kontaktEmail) {
+        ev.preventDefault();
+        meldung("Das Sachverständigenbüro meldet sich bei Ihnen über die bei der Zahlung angegebene E-Mail-Adresse.", "ok");
+        return;
+      }
+      link.href = `mailto:${encodeURIComponent(d.kontaktEmail)}?subject=${encodeURIComponent("Prüfauftrag Antraghilfe")}&body=${encodeURIComponent(antragAlsText())}`;
+    });
+  }
+}
+
+const wert = (id) => $(id).value.trim();
+const oder = (v, platzhalter = "__________") => (v ? esc(v) : `<span class="luecke">${platzhalter}</span>`);
+
+function baumMasse() {
+  const s1 = vollDaten.eingaben.schritt1;
+  if (s1.wuchsform === "hecke") return `Hecke, Höhe ${s1.hoehe_cm} cm`;
+  if (s1.wuchsform === "mehrstaemmig") return `mehrstämmig, Stammumfänge ${s1.stammumfaenge_cm.join(" / ")} cm`;
+  return `Stammumfang ${s1.stammumfang_cm} cm`;
+}
+
+function massnahmeText() {
+  const s2 = vollDaten.eingaben.schritt2;
+  if (!s2) return "";
+  if (s2.kategorie === "lichtraumprofil") return "Rückschnitt der Krone";
+  if (s2.kategorie === "wurzelraum") return s2.art === "auffuellung" ? "Bodenauftrag im Wurzelbereich" : "Abgrabung / Leitungsarbeiten im Wurzelbereich";
+  return s2.entscheidung === "faellung" ? "Fällung" : "eingehende Untersuchung";
+}
+
+function antragAlsText() {
+  return [
+    `Antragsteller/in: ${wert("a_name")}, ${wert("a_anschrift")}, Tel. ${wert("a_telefon")}, ${wert("a_email")}`,
+    `Standort: ${wert("a_strasse")}, ${wert("a_plz")} Hamburg, Flurstück ${wert("a_flurstueck")}, Gemarkung ${wert("a_gemarkung")}, Bezirk ${wert("a_bezirk")}`,
+    `Baum: ${wert("a_art")}, ${baumMasse()}, Kronendurchmesser ${wert("a_krone")} m`,
+    `Maßnahme: ${massnahmeText()}`,
+    `Grund: ${wert("a_grund")}`,
+    `Zeitpunkt: ${wert("a_zeitpunkt")}`,
+    `Ersatzpflanzung: ${wert("a_ersatz_anzahl")} × ${wert("a_ersatz_art")}, Standort ${wert("a_ersatz_ort")}`,
+  ].join("\n");
+}
+
+$("btn-drucken").addEventListener("click", () => {
+  const heute = new Date().toLocaleDateString("de-DE");
+  const s2 = vollDaten.schritt2;
+  $("antrag-dokument").innerHTML = `
+    <div class="absender">${oder(wert("a_name"), "Name")}<br>${oder(wert("a_anschrift"), "Anschrift")}<br>
+      ${wert("a_telefon") ? "Tel. " + esc(wert("a_telefon")) + "<br>" : ""}${esc(wert("a_email"))}</div>
+    <div class="empfaenger">Bezirksamt ${esc(wert("a_bezirk"))}<br>zuständige Dienststelle Baumschutz</div>
+    <p class="datum">Hamburg, ${heute}</p>
+    <h1>Antrag auf Ausnahmegenehmigung nach § 6 Hamburgische Baumschutzverordnung</h1>
+    <p>Sehr geehrte Damen und Herren,</p>
+    <p>hiermit beantrage ich als ${esc(wert("a_rolle"))} eine Ausnahmegenehmigung für die nachfolgend beschriebene Maßnahme.</p>
+
+    <h2>1. Antragsgegenstand</h2>
+    <p>${esc(massnahmeText())}</p>
+
+    <h2>2. Standort</h2>
+    <table>
+      <tr><th>Anschrift</th><td>${oder(wert("a_strasse"))}, ${oder(wert("a_plz"), "PLZ")} Hamburg</td></tr>
+      <tr><th>Flurstück</th><td>${oder(wert("a_flurstueck"))}</td></tr>
+      <tr><th>Gemarkung</th><td>${oder(wert("a_gemarkung"))}</td></tr>
+    </table>
+
+    <h2>3. Baum</h2>
+    <table>
+      <tr><th>Art</th><td>${oder(wert("a_art"))}</td></tr>
+      <tr><th>Maße</th><td>${esc(baumMasse())}</td></tr>
+      <tr><th>Kronendurchmesser</th><td>${wert("a_krone") ? esc(wert("a_krone")) + " m" : oder("")}</td></tr>
+    </table>
+
+    <h2>4. Grund und Zeitpunkt der Maßnahme</h2>
+    <p>${oder(wert("a_grund"), "Begründung ergänzen")}</p>
+    <p>Geplanter Zeitpunkt: ${oder(wert("a_zeitpunkt"))}</p>
+    ${s2?.zeitraumHinweis ? `<p class="klein">${esc(s2.zeitraumHinweis)}</p>` : ""}
+
+    <h2>5. Ersatzpflanzung</h2>
+    <p>Vorgeschlagen: ${oder(wert("a_ersatz_anzahl"), "Anzahl")} × ${oder(wert("a_ersatz_art"), "Art")}, Standort: ${oder(wert("a_ersatz_ort"))}.
+    Umfang und Art der Ersatzpflanzung legt die Behörde nach der Anlage zur BaumschutzVO fest.</p>
+
+    ${s2?.zusatzauflagen?.length ? `<h2>6. Vorgesehene Schutzmaßnahmen</h2><ul>${s2.zusatzauflagen.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+
+    <h2>Anlagen</h2>
+    <ul><li>Lageplan mit Baumstandort</li><li>Fotos des Baumes</li><li>ggf. Gutachten bzw. Pläne der Baumaßnahme</li></ul>
+
+    <p>Für Rückfragen stehe ich gern zur Verfügung.</p>
+    <p>Mit freundlichen Grüßen</p>
+    <p class="unterschrift">_______________________________<br>${oder(wert("a_name"), "Unterschrift")}</p>
+
+    <p class="fusszeile">Rechtsgrundlage: § 6 Abs. 4 Hamburgische Baumschutzverordnung vom 28.02.2023 (HmbGVBl. Nr. 10/2023, S. 81). Entwurf erstellt mit der Antraghilfe des Sachverständigenbüros Jost Johannsen – keine Rechtsberatung.</p>
+    <div class="button-row no-print"><button class="primary" onclick="window.print()">Drucken / als PDF speichern</button></div>`;
+  $("antrag-dokument").classList.remove("hidden");
+  $("antrag-dokument").scrollIntoView({ behavior: "smooth" });
+});
+
+async function start() {
+  const params = new URLSearchParams(location.search);
+  if (params.get("abgebrochen")) meldung("Die Zahlung wurde abgebrochen. Sie können es jederzeit erneut versuchen.");
+  const sessionId = params.get("session_id");
+  if (sessionId) {
+    try {
+      vollDaten = await apiAufruf(`/api/ergebnis?session_id=${encodeURIComponent(sessionId)}`);
+      $("bereich-check").classList.add("hidden");
+      $("bereich-voll").classList.remove("hidden");
+      renderVoll(vollDaten);
+      meldung("Vielen Dank für Ihre Zahlung. Die Rechnung erhalten Sie per E-Mail. Bitte speichern Sie diese Seite als Lesezeichen, um später wieder darauf zuzugreifen.", "ok");
+      return;
+    } catch (e) {
+      meldung(e.message);
+    }
+  }
+  ladeTarife();
+}
+
+start();

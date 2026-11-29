@@ -13,15 +13,38 @@ Quellen und Konfidenzstufen: [`00-README-quellenbasis.md`](00-README-quellenbasi
 2. **Schritt 2 – Kategorie** (nur bei geschützten Gehölzen): Lichtraumprofil, Eingriff in den
    Wurzelraum oder Baumschäden (Untersuchung/Fällung inkl. Schonzeitprüfung).
 
+## Stufen
+
+| Stufe | Inhalt | Preis |
+|---|---|---|
+| Schnellcheck | Schutzstatus + Genehmigungspflicht ja/nein mit Begründung | kostenlos |
+| Antragspaket | vollständige Auswertung (Auflagen, Hinweise, Quellen) + Antragsentwurf nach § 6 Abs. 4 | `PREIS_ANTRAGSPAKET_CENT` |
+| Antrag + Sachverständigenprüfung | wie Antragspaket, zusätzlich Prüfung durch das Büro | `PREIS_PRUEFUNG_CENT` |
+
+Die Entscheidungslogik liegt nur auf dem Server (`lib/`), der Browser bekommt
+im Schnellcheck nur das Kernergebnis. Nach der Zahlung prüft der Server die
+Stripe-Session und liefert die vollständige Auswertung. Persönliche
+Antragsdaten bleiben im Browser des Kunden.
+
+## Konfiguration (Railway → Variables)
+
+| Variable | Bedeutung |
+|---|---|
+| `STRIPE_SECRET_KEY` | `sk_test_…` zum Testen, `sk_live_…` für echte Zahlungen. Ohne: Bezahlstufen „Bald verfügbar“ |
+| `PREIS_ANTRAGSPAKET_CENT` | Preis in Cent, z. B. `2900` |
+| `PREIS_PRUEFUNG_CENT` | Preis in Cent |
+| `PREISE_INKL_MWST` | `ja` (Standard) oder `nein` (Kleinunternehmer § 19 UStG) |
+| `PUBLIC_URL` | `https://antraghilfe-production.up.railway.app` |
+| `KONTAKT_EMAIL` | Empfänger für Prüfaufträge der Stufe 3 |
+
 ## Struktur
 
 ```
-index.html                    Oberfläche
-src/01-genehmigungspflicht.js Schritt 1 (reine Logik)
-src/02-kategorielogik.js      Schritt 2 (reine Logik)
-src/ui.js                     DOM-Verdrahtung
-src/style.css                 Gestaltung (hell/dunkel)
-test/logik.test.js            Unit-Tests der Logik
+index.html, rechtliches.html  Oberfläche, Rechtstexte (Entwurf)
+server.js                     Webserver + API (/api/tarife, /schnellcheck, /checkout, /ergebnis)
+lib/                          Entscheidungslogik, Tarife, Stripe (nur serverseitig)
+src/ui.js, src/style.css      Browser-Code und Gestaltung
+test/                         Unit-, API- und Servertests
 ```
 
 ## Nutzung

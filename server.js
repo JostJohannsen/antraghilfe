@@ -1,14 +1,25 @@
-// Minimaler statischer Webserver ohne Abhängigkeiten (für Railway u. a.).
-// Start: npm start   – Port aus Umgebungsvariable PORT, sonst 3000.
+// Webserver der Antraghilfe (ohne Abhängigkeiten).
+// Start: npm start – Port aus PORT, sonst 3000.
+//
+// Umgebungsvariablen (Railway → Variables):
+//   STRIPE_SECRET_KEY         sk_test_… / sk_live_…  (ohne: Bezahlstufen deaktiviert)
+//   PREIS_ANTRAGSPAKET_CENT   Preis Antragspaket in Cent
+//   PREIS_PRUEFUNG_CENT       Preis Antrag + Sachverständigenprüfung in Cent
+//   PREISE_INKL_MWST          "ja" (Standard) | "nein" (Kleinunternehmer)
+//   PUBLIC_URL                z. B. https://antraghilfe-production.up.railway.app
+//   KONTAKT_EMAIL             Empfänger für Prüfaufträge (Stufe 3)
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { schnellcheck, vollauswertung, pruefeEingaben, EingabeFehler } from "./lib/auswertung.js";
+import { TARIFE, preisCent, tarifUebersicht } from "./lib/tarife.js";
+import { stripeAktiv, checkoutAnlegen, sessionAbrufen } from "./lib/stripe.js";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 
-// Nur diese Dateien bzw. Ordner werden ausgeliefert.
-const ERLAUBT = ["index.html", `src${sep}`];
+// Nur diese Dateien bzw. Ordner werden statisch ausgeliefert (lib/ bleibt serverseitig).
+const ERLAUBT = ["index.html", "rechtliches.html", `src${sep}`];
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -19,17 +30,111 @@ const TYPES = {
   ".ico": "image/x-icon",
 };
 
-export function createServer() {
-  return http.createServer(async (req, res) => {
-    if (req.method !== "GET" && req.method !== "HEAD") {
-      res.writeHead(405, { Allow: "GET, HEAD" }).end();
-      return;
+const SICHERHEIT = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "X-Frame-Options": "DENY",
+};
+
+function json(res, status, daten) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SICHERHEIT });
+  res.end(JSON.stringify(daten));
+}
+
+async function leseJson(req, max = 20_000) {
+  let roh = "";
+  for await (const teil of req) {
+    roh += teil;
+    if (roh.length > max) throw new EingabeFehler("Anfrage zu groß");
+  }
+  try {
+    return JSON.parse(roh || "{}");
+  } catch {
+    throw new EingabeFehler("Ungültiges JSON");
+  }
+}
+
+function basisUrl(req, env) {
+  if (env.PUBLIC_URL) return env.PUBLIC_URL.replace(/\/+$/, "");
+  const proto = (req.headers["x-forwarded-proto"] ?? "http").split(",")[0].trim();
+  return `${proto}://${req.headers.host}`;
+}
+
+async function api(req, res, pfad, { env, fetchFn }) {
+  const stripeOpts = { env, fetchFn };
+
+  if (pfad === "/api/tarife" && req.method === "GET") {
+    return json(res, 200, { tarife: tarifUebersicht(env), bezahlungAktiv: stripeAktiv(env) });
+  }
+
+  if (pfad === "/api/schnellcheck" && req.method === "POST") {
+    const body = await leseJson(req);
+    return json(res, 200, schnellcheck(body.eingaben));
+  }
+
+  if (pfad === "/api/checkout" && req.method === "POST") {
+    const body = await leseJson(req);
+    const tarif = TARIFE[body.tarif];
+    if (!tarif || tarif.kostenlos) throw new EingabeFehler("Unbekannter Tarif");
+    if (body.zustimmung !== true) throw new EingabeFehler("Bitte AGB und Widerrufshinweis bestätigen");
+    if (!stripeAktiv(env)) return json(res, 503, { fehler: "Die Bezahlung ist noch nicht freigeschaltet." });
+    const preis = preisCent(tarif.id, env);
+    if (!preis) return json(res, 503, { fehler: "Für diesen Tarif ist noch kein Preis hinterlegt." });
+    const eingaben = pruefeEingaben(body.eingaben);
+    if (JSON.stringify(eingaben).length > 480) throw new EingabeFehler("Zu viele Eingaben");
+    const session = await checkoutAnlegen({ tarif, preisCent: preis, eingaben, basisUrl: basisUrl(req, env) }, stripeOpts);
+    return json(res, 200, { url: session.url });
+  }
+
+  if (pfad === "/api/ergebnis" && req.method === "GET") {
+    const id = new URL(req.url, "http://x").searchParams.get("session_id") ?? "";
+    if (!stripeAktiv(env)) return json(res, 503, { fehler: "Die Bezahlung ist noch nicht freigeschaltet." });
+    let session;
+    try {
+      session = await sessionAbrufen(id, stripeOpts);
+    } catch {
+      return json(res, 404, { fehler: "Zahlung nicht gefunden." });
     }
+    if (session.payment_status !== "paid") return json(res, 402, { fehler: "Die Zahlung ist noch nicht abgeschlossen." });
+    const tarif = TARIFE[session.metadata?.tarif];
+    if (!tarif) return json(res, 400, { fehler: "Unbekannter Tarif." });
+    const ergebnis = vollauswertung(JSON.parse(session.metadata.eingaben));
+    return json(res, 200, {
+      tarif: tarif.id,
+      tarifName: tarif.name,
+      ...ergebnis,
+      kontaktEmail: tarif.id === "pruefung" ? env.KONTAKT_EMAIL ?? null : null,
+    });
+  }
+
+  return json(res, 404, { fehler: "Nicht gefunden" });
+}
+
+export function createServer({ env = process.env, fetchFn = fetch } = {}) {
+  return http.createServer(async (req, res) => {
     let pfad;
     try {
       pfad = decodeURIComponent(new URL(req.url, "http://x").pathname);
     } catch {
       res.writeHead(400).end();
+      return;
+    }
+
+    if (pfad.startsWith("/api/")) {
+      try {
+        await api(req, res, pfad, { env, fetchFn });
+      } catch (err) {
+        if (err instanceof EingabeFehler) json(res, 400, { fehler: err.message });
+        else {
+          console.error(err);
+          json(res, 502, { fehler: "Vorübergehender Fehler. Bitte später erneut versuchen." });
+        }
+      }
+      return;
+    }
+
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.writeHead(405, { Allow: "GET, HEAD" }).end();
       return;
     }
     if (pfad === "/" || pfad === "") pfad = "/index.html";
@@ -43,8 +148,8 @@ export function createServer() {
       const daten = await readFile(join(ROOT, rel));
       res.writeHead(200, {
         "Content-Type": TYPES[extname(rel)] ?? "application/octet-stream",
-        "X-Content-Type-Options": "nosniff",
         "Cache-Control": "no-cache",
+        ...SICHERHEIT,
       });
       res.end(req.method === "HEAD" ? undefined : daten);
     } catch {
@@ -56,6 +161,6 @@ export function createServer() {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.env.PORT) || 3000;
   createServer().listen(port, "0.0.0.0", () => {
-    console.log(`Antraghilfe läuft auf Port ${port}`);
+    console.log(`Antraghilfe läuft auf Port ${port} – Bezahlung ${stripeAktiv() ? "aktiv" : "inaktiv"}`);
   });
 }

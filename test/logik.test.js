@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pruefeGenehmigungspflicht } from "../src/01-genehmigungspflicht.js";
+import { pruefeGenehmigungspflicht } from "../lib/01-genehmigungspflicht.js";
 import {
   schritt2_lichtraumprofil,
   schritt2_wurzelraumeingriff,
   schritt2_baumschaeden,
   liegtInSchonzeit,
-} from "../src/02-kategorielogik.js";
+} from "../lib/02-kategorielogik.js";
 
 test("Einzelbaum: Schwelle 80 cm", () => {
   assert.equal(pruefeGenehmigungspflicht({ wuchsform: "einzelbaum", stammumfang_cm: 79 }).geschuetzt, false);

@@ -14,7 +14,7 @@ test("Startseite wird ausgeliefert", async () => {
   const r = await fetch(base + "/");
   assert.equal(r.status, 200);
   assert.match(r.headers.get("content-type"), /text\/html/);
-  assert.match(await r.text(), /Genehmigungsprüfung Baumschutz Hamburg/);
+  assert.match(await r.text(), /Antraghilfe Baumschutz Hamburg/);
 });
 
 test("JS-Module mit richtigem MIME-Typ", async () => {
