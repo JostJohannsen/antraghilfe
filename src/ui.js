@@ -118,6 +118,13 @@ const unterfragen = {
   wurzelraum: {
     html: `
       <div class="field">
+        <label for="imWurzelbereich">Lage des Eingriffs</label>
+        <select id="imWurzelbereich">
+          <option value="ja">innerhalb Kronentraufe + 1,5 m (Hecke: + 0,5 m)</option>
+          <option value="nein">außerhalb dieses Bereichs</option>
+        </select>
+      </div>
+      <div class="field">
         <label for="art">Art des Eingriffs</label>
         <select id="art">
           <option value="grabung">Grabung</option>
@@ -125,7 +132,7 @@ const unterfragen = {
         </select>
       </div>
       <button class="primary" id="btn-sub">Prüfen</button>`,
-    pruefe: () => schritt2_wurzelraumeingriff($("art").value),
+    pruefe: () => schritt2_wurzelraumeingriff($("art").value, $("imWurzelbereich").value === "ja"),
   },
   baumschaeden: {
     html: `

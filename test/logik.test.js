@@ -49,9 +49,29 @@ test("Lichtraumprofil nur bei Anliegerpflicht freigestellt", () => {
   assert.equal(schritt2_lichtraumprofil(false).genehmigungspflichtig, true);
 });
 
-test("Wurzelraum: Grabung und Auffüllung genehmigungspflichtig", () => {
+test("Wurzelraum: Grabung und Auffüllung im Wurzelbereich genehmigungspflichtig", () => {
   assert.equal(schritt2_wurzelraumeingriff("grabung").genehmigungspflichtig, true);
   assert.equal(schritt2_wurzelraumeingriff("auffuellung").genehmigungspflichtig, true);
+});
+
+test("Wurzelraum: außerhalb Kronentraufe + 1,5 m keine Störung nach § 4 Abs. 2", () => {
+  assert.equal(schritt2_wurzelraumeingriff("grabung", false).genehmigungspflichtig, false);
+});
+
+test("Grabung: verbindliche Abstandsregel nach DIN 18920:2026-06 (4-facher Umfang, mind. 2,50 m)", () => {
+  const text = schritt2_wurzelraumeingriff("grabung").zusatzauflagen.join(" ");
+  assert.match(text, /4-facher Stammumfang/);
+  assert.match(text, /2,50 m/);
+  assert.match(text, /7\.5\.1/);
+  assert.doesNotMatch(text, /1,5-fach/);
+});
+
+test("Auffüllung: kein unbelegter 20-cm-Freibetrag", () => {
+  assert.doesNotMatch(JSON.stringify(schritt2_wurzelraumeingriff("auffuellung")), /20-cm/);
+});
+
+test("Fällung: Sperrzeit mit Quelle § 39 Abs. 5 BNatSchG", () => {
+  assert.match(schritt2_baumschaeden("faellung", "2027-05-01").zeitraumHinweis, /§ 39 Abs\. 5 BNatSchG/);
 });
 
 test("Schonzeit 1. März – 30. September", () => {
@@ -65,6 +85,6 @@ test("Baumschäden: Untersuchung ohne Antrag, Fällung mit Zeitraumhinweis", () 
   assert.equal(schritt2_baumschaeden("untersuchung").genehmigungspflichtig, null);
   const r = schritt2_baumschaeden("faellung", "2027-04-15");
   assert.equal(r.genehmigungspflichtig, true);
-  assert.match(r.zeitraumHinweis, /Schonzeit/);
+  assert.match(r.zeitraumHinweis, /1\. März–30\. September/);
   assert.equal(schritt2_baumschaeden("faellung", null).zeitraumHinweis, null);
 });
