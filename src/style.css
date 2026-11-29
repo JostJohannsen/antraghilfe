@@ -151,3 +151,14 @@ legend { font-weight: 600; font-size: 0.9rem; padding: 0 6px; }
 .briefkopf address { font-style: normal; font-size: 0.85rem; color: var(--text-muted); line-height: 1.45; }
 .briefkopf address strong { color: var(--text); }
 @media (max-width: 440px) { .briefkopf .logo { width: 72px; height: 72px; } }
+
+/* ---------- Wertpunkte ---------- */
+.label-hint { font-weight: 400; color: var(--text-muted); }
+.zuschlaege { margin: 4px 0 16px; }
+.zuschlaege summary { cursor: pointer; font-size: 0.88rem; color: var(--accent); margin-bottom: 12px; }
+.wp-tabelle { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.wp-tabelle td { padding: 5px 0; border-bottom: 1px solid var(--border); }
+.wp-tabelle td:last-child { text-align: right; }
+.wp-tabelle tr.summe td { font-weight: 700; border-bottom: none; }
+.wp-ergebnis { font-size: 1.15rem; font-weight: 700; margin: 6px 0; }
+.klein-hinweis { font-size: 0.82rem !important; color: var(--text-muted); }

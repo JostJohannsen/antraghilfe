@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { schnellcheck, vollauswertung, pruefeEingaben, EingabeFehler } from "./lib/auswertung.js";
 import { TARIFE, preisCent, tarifUebersicht } from "./lib/tarife.js";
 import { stripeAktiv, checkoutAnlegen, sessionAbrufen } from "./lib/stripe.js";
+import { berechneWertpunkte } from "./lib/03-ersatzpflanzung.js";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 
@@ -88,16 +89,40 @@ async function api(req, res, pfad, { env, fetchFn }) {
     return json(res, 200, { url: session.url });
   }
 
-  if (pfad === "/api/ergebnis" && req.method === "GET") {
-    const id = new URL(req.url, "http://x").searchParams.get("session_id") ?? "";
-    if (!stripeAktiv(env)) return json(res, 503, { fehler: "Die Bezahlung ist noch nicht freigeschaltet." });
+  // Prüft eine Stripe-Session und liefert sie nur zurück, wenn sie bezahlt ist.
+  async function bezahlteSession(id) {
+    if (!stripeAktiv(env)) {
+      json(res, 503, { fehler: "Die Bezahlung ist noch nicht freigeschaltet." });
+      return null;
+    }
     let session;
     try {
       session = await sessionAbrufen(id, stripeOpts);
     } catch {
-      return json(res, 404, { fehler: "Zahlung nicht gefunden." });
+      json(res, 404, { fehler: "Zahlung nicht gefunden." });
+      return null;
     }
-    if (session.payment_status !== "paid") return json(res, 402, { fehler: "Die Zahlung ist noch nicht abgeschlossen." });
+    if (session.payment_status !== "paid") {
+      json(res, 402, { fehler: "Die Zahlung ist noch nicht abgeschlossen." });
+      return null;
+    }
+    return session;
+  }
+
+  if (pfad === "/api/wertpunkte" && req.method === "POST") {
+    const body = await leseJson(req);
+    if (!(await bezahlteSession(String(body.session_id ?? "")))) return;
+    try {
+      return json(res, 200, berechneWertpunkte(body.baum ?? {}));
+    } catch (e) {
+      throw new EingabeFehler(e.message);
+    }
+  }
+
+  if (pfad === "/api/ergebnis" && req.method === "GET") {
+    const id = new URL(req.url, "http://x").searchParams.get("session_id") ?? "";
+    const session = await bezahlteSession(id);
+    if (!session) return;
     const tarif = TARIFE[session.metadata?.tarif];
     if (!tarif) return json(res, 400, { fehler: "Unbekannter Tarif." });
     const ergebnis = vollauswertung(JSON.parse(session.metadata.eingaben));

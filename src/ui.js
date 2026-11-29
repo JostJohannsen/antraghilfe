@@ -67,12 +67,14 @@ function leseSchritt1() {
     wuchsform,
     ist_obstbaum: $("istObstbaum").checked,
     ist_walnuss_oder_esskastanie: $("istWalnussEsskastanie").checked,
+    ist_verkaufsware: $("istVerkaufsware").checked,
   };
   if (wuchsform === "einzelbaum") s1.stammumfang_cm = num("stammumfang");
   if (wuchsform === "mehrstaemmig") s1.stammumfaenge_cm = parseList($("staemme").value);
   if (wuchsform === "baumgruppe_reihe") {
     s1.stammumfaenge_cm = parseList($("staemmeGruppe").value);
     s1.stammumfang_cm = num("eigenerUmfang");
+    s1.kronen_beruehren_sich = $("kronenBeruehren").checked;
   }
   if (wuchsform === "hecke") s1.hoehe_cm = num("hoehe");
   return s1;
@@ -95,6 +97,7 @@ $("btn-pruefen").addEventListener("click", async () => {
       <p>${konfidenzBadge(r.schritt1.konfidenz)}</p>
       <p>${esc(r.schritt1.ergebnis)}</p>
       ${r.schritt1.geschuetzt ? "" : "<p>Artenschutz (z. B. Brutvögel) gilt trotzdem. Im Zweifel fachlich beraten lassen.</p>"}
+      ${(r.schritt1.hinweise ?? []).map((h) => `<p class="klein-hinweis">${esc(h)}</p>`).join("")}
       <div class="quelle-box"><strong>Quelle:</strong> ${esc(r.schritt1.quelle)}</div>`;
 
     const card2 = $("card-schritt2");
@@ -116,13 +119,15 @@ const unterfragen = {
   lichtraumprofil: {
     html: `
       <div class="field">
-        <label for="anliegerpflicht">Grund des Rückschnitts</label>
-        <select id="anliegerpflicht">
-          <option value="ja">Freihalten des Lichtraumprofils über einem Weg (Anliegerpflicht nach § 23 Abs. 5 Hamburgisches Wegegesetz)</option>
-          <option value="nein">Anderer Grund</option>
+        <label for="schnittgrund">Was soll geschnitten werden?</label>
+        <select id="schnittgrund">
+          <option value="weg">Äste über Gehweg oder Straße freischneiden (Anliegerpflicht nach Wegegesetz)</option>
+          <option value="gebaeude">Äste bis 15 cm Umfang, bis 1,5 m vor Hauswand, Dach oder Balkon</option>
+          <option value="formschnitt">jährlicher Formschnitt von Hecke, Formbaum oder Kopfbaum</option>
+          <option value="anders">anderer Kronen- oder Astschnitt</option>
         </select>
       </div>`,
-    lesen: () => ({ kategorie: "lichtraumprofil", anliegerpflicht: $("anliegerpflicht").value === "ja" }),
+    lesen: () => ({ kategorie: "lichtraumprofil", grund: $("schnittgrund").value }),
   },
   wurzelraum: {
     html: `
@@ -149,6 +154,8 @@ const unterfragen = {
         <select id="entscheidung">
           <option value="untersuchung">Baum zunächst untersuchen lassen</option>
           <option value="faellung">Baum fällen</option>
+          <option value="abgestorben">Baum ist abgestorben oder umgestürzt</option>
+          <option value="gefahr">akute Gefahr – sofortiges Handeln nötig</option>
         </select>
       </div>
       <div class="field hidden" id="datum-feld">
@@ -157,7 +164,7 @@ const unterfragen = {
       </div>`,
     init: () => {
       const sel = $("entscheidung");
-      sel.addEventListener("change", () => $("datum-feld").classList.toggle("hidden", sel.value !== "faellung"));
+      sel.addEventListener("change", () => $("datum-feld").classList.toggle("hidden", !["faellung", "abgestorben"].includes(sel.value)));
     },
     lesen: () => ({ kategorie: "baumschaeden", entscheidung: $("entscheidung").value, datum: $("datum").value || undefined }),
   },
@@ -301,6 +308,10 @@ function renderVoll(d) {
     });
   });
 
+  if (d.eingaben.schritt2?.kategorie === "baumschaeden" && d.eingaben.schritt2.entscheidung === "faellung") {
+    $("card-wertpunkte").classList.remove("hidden");
+  }
+
   if (d.tarif === "pruefung") {
     const link = $("btn-pruefauftrag");
     link.classList.remove("hidden");
@@ -315,6 +326,45 @@ function renderVoll(d) {
   }
 }
 
+let wertpunkte = null;
+
+$("btn-wertpunkte").addEventListener("click", async () => {
+  meldung("");
+  const s1 = vollDaten.eingaben.schritt1;
+  const baum = {
+    baumtyp: $("w_baumtyp").value,
+    kronendurchmesser_m: parseFloat($("w_krone").value) || 0,
+    zustand: $("w_zustand").value,
+    zuschlag_saeule: num("w_saeule"),
+    zuschlag_ortsbild: num("w_ortsbild"),
+    zuschlag_artenschutz: num("w_arten"),
+    zuschlag_besonderheit: num("w_besonders"),
+    abschlag: num("w_abschlag"),
+  };
+  if (s1.wuchsform === "mehrstaemmig") baum.staemme_cm = s1.stammumfaenge_cm;
+  else baum.stammumfang_cm = s1.stammumfang_cm ?? 0;
+  try {
+    const r = await apiAufruf("/api/wertpunkte", { session_id: new URLSearchParams(location.search).get("session_id"), baum });
+    wertpunkte = r;
+    const box = $("wertpunkte-ergebnis");
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <table class="wp-tabelle">
+        ${r.posten.map(([n, p]) => `<tr><td>${esc(n)}</td><td>${p}</td></tr>`).join("")}
+        <tr class="summe"><td>Summe Wertpunkte</td><td>${r.summe}</td></tr>
+      </table>
+      <p class="wp-ergebnis">Voraussichtlich ${r.ersatzbaeume} Ersatzbaum/-bäume (${esc(r.stufe)})</p>
+      <p>${esc(r.qualitaet)}</p>
+      <p>${esc(r.alternativen)}</p>
+      ${r.hinweise.map((h) => `<div class="hinweis-box">${esc(h)}</div>`).join("")}
+      <div class="quelle-box"><strong>Quelle:</strong> ${esc(r.quelle)}</div>`;
+    if (!$("a_ersatz_anzahl").value) $("a_ersatz_anzahl").value = r.ersatzbaeume;
+    if (!$("a_krone").value) $("a_krone").value = $("w_krone").value;
+  } catch (e) {
+    meldung(e.message);
+  }
+});
+
 const wert = (id) => $(id).value.trim();
 const oder = (v, platzhalter = "__________") => (v ? esc(v) : `<span class="luecke">${platzhalter}</span>`);
 
@@ -328,9 +378,9 @@ function baumMasse() {
 function massnahmeText() {
   const s2 = vollDaten.eingaben.schritt2;
   if (!s2) return "";
-  if (s2.kategorie === "lichtraumprofil") return "Rückschnitt der Krone";
   if (s2.kategorie === "wurzelraum") return s2.art === "auffuellung" ? "Bodenauftrag im Wurzelbereich" : "Abgrabung / Leitungsarbeiten im Wurzelbereich";
-  return s2.entscheidung === "faellung" ? "Fällung" : "eingehende Untersuchung";
+  if (s2.kategorie === "lichtraumprofil") return "Kronen- bzw. Astschnitt";
+  return { faellung: "Fällung", abgestorben: "Beseitigung eines abgestorbenen Baumes", gefahr: "Maßnahme zur Gefahrenabwehr" }[s2.entscheidung] ?? "eingehende Untersuchung";
 }
 
 function antragAlsText() {
@@ -348,6 +398,8 @@ function antragAlsText() {
 $("btn-drucken").addEventListener("click", () => {
   const heute = new Date().toLocaleDateString("de-DE");
   const s2 = vollDaten.schritt2;
+  // In den Antrag gehören nur konkrete Schutzmaßnahmen (DIN 18920), keine internen Hinweise wie Ausnahmegründe oder Gebühren.
+  const schutzmassnahmen = (s2?.zusatzauflagen ?? []).filter((a) => /DIN 18920/.test(a));
   $("antrag-dokument").innerHTML = `
     <div class="absender">${oder(wert("a_name"), "Name")}<br>${oder(wert("a_anschrift"), "Anschrift")}<br>
       ${wert("a_telefon") ? "Tel. " + esc(wert("a_telefon")) + "<br>" : ""}${esc(wert("a_email"))}</div>
@@ -360,11 +412,12 @@ $("btn-drucken").addEventListener("click", () => {
     <h2>1. Antragsgegenstand</h2>
     <p>${esc(massnahmeText())}</p>
 
-    <h2>2. Standort</h2>
+    <h2>2. Standort und Eigentumsverhältnisse</h2>
     <table>
       <tr><th>Anschrift</th><td>${oder(wert("a_strasse"))}, ${oder(wert("a_plz"), "PLZ")} Hamburg</td></tr>
       <tr><th>Flurstück</th><td>${oder(wert("a_flurstueck"))}</td></tr>
       <tr><th>Gemarkung</th><td>${oder(wert("a_gemarkung"))}</td></tr>
+      <tr><th>Eigentümer/in</th><td>${wert("a_eigentum") ? esc(wert("a_eigentum")) : esc(wert("a_name")) || oder("")} (Antragsteller/in: ${esc(wert("a_rolle"))})</td></tr>
     </table>
 
     <h2>3. Baum</h2>
@@ -381,9 +434,9 @@ $("btn-drucken").addEventListener("click", () => {
 
     <h2>5. Ersatzpflanzung</h2>
     <p>Vorgeschlagen: ${oder(wert("a_ersatz_anzahl"), "Anzahl")} × ${oder(wert("a_ersatz_art"), "Art")}, Standort: ${oder(wert("a_ersatz_ort"))}.
-    Umfang und Art der Ersatzpflanzung legt die Behörde nach der Anlage zur BaumschutzVO fest.</p>
+    ${wertpunkte ? `Grundlage: ${wertpunkte.summe} Wertpunkte nach der Anlage zur BaumschutzVO (${esc(wertpunkte.stufe)}). ` : ""}Art und Umfang der Ersatzpflanzung legt die Behörde in der Ausnahmegenehmigung fest (§ 7 Abs. 3 BaumschutzVO).</p>
 
-    ${s2?.zusatzauflagen?.length ? `<h2>6. Vorgesehene Schutzmaßnahmen</h2><ul>${s2.zusatzauflagen.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+    ${schutzmassnahmen.length ? `<h2>6. Vorgesehene Schutzmaßnahmen</h2><ul>${schutzmassnahmen.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 
     <h2>Anlagen</h2>
     <ul><li>Lageplan mit Baumstandort</li><li>Fotos des Baumes</li><li>ggf. Gutachten bzw. Pläne der Baumaßnahme</li></ul>

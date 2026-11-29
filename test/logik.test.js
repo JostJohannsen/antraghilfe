@@ -19,12 +19,26 @@ test("Mehrstämmig: dickster Stamm ≥ 50 cm", () => {
   assert.equal(pruefeGenehmigungspflicht({ wuchsform: "mehrstaemmig", stammumfaenge_cm: [] }).geschuetzt, false);
 });
 
-test("Baumgruppe: ein Baum ≥ 50 cm und geprüfter Baum ≥ 30 cm", () => {
-  const f = (staemme, eigen) =>
-    pruefeGenehmigungspflicht({ wuchsform: "baumgruppe_reihe", stammumfaenge_cm: staemme, stammumfang_cm: eigen }).geschuetzt;
-  assert.equal(f([35, 55], 30), true);
-  assert.equal(f([35, 55], 29), false);
-  assert.equal(f([35, 45], 35), false);
+test("Baumgruppe nach § 1 Abs. 1 Satz 1 Nr. 2: mind. 3 Bäume, Kronen berühren sich, einer ≥ 50 cm, betroffener ≥ 30 cm", () => {
+  const f = (staemme, eigen, kronen = true) =>
+    pruefeGenehmigungspflicht({ wuchsform: "baumgruppe_reihe", stammumfaenge_cm: staemme, stammumfang_cm: eigen, kronen_beruehren_sich: kronen }).geschuetzt;
+  assert.equal(f([35, 55, 40], 30), true);
+  assert.equal(f([35, 55, 40], 29), false);
+  assert.equal(f([35, 45, 40], 35), false);
+  assert.equal(f([35, 55], 35), false, "nur 2 Bäume");
+  assert.equal(f([35, 55, 40], 35, false), false, "Kronen berühren sich nicht");
+  assert.equal(f([35, 40], 85, false), true, "ab 80 cm als Einzelbaum geschützt");
+});
+
+test("Verkaufsware in Baumschulen ist nicht geschützt (§ 1 Abs. 3 Nr. 1)", () => {
+  assert.equal(pruefeGenehmigungspflicht({ wuchsform: "einzelbaum", stammumfang_cm: 120, ist_verkaufsware: true }).geschuetzt, false);
+});
+
+test("Quellen mit genauer Fundstelle und Messhöhe 130 cm", () => {
+  const r = pruefeGenehmigungspflicht({ wuchsform: "einzelbaum", stammumfang_cm: 90 });
+  assert.match(r.quelle, /§ 1 Abs\. 1 Satz 1 Nr\. 1/);
+  assert.ok(r.hinweise.some((h) => /130 cm/.test(h)));
+  assert.ok(r.hinweise.some((h) => /§ 2/.test(h)));
 });
 
 test("Hecke: Schwelle 80 cm Höhe", () => {
@@ -42,6 +56,22 @@ test("Obstbaum nicht geschützt, Walnuss/Esskastanie schon", () => {
 
 test("Unbekannte Wuchsform wirft Fehler", () => {
   assert.throws(() => pruefeGenehmigungspflicht({ wuchsform: "strauch" }));
+});
+
+test("Freistellungen nach § 5: Gebäude (Nr. 4), Formschnitt (Nr. 1), abgestorben (Nr. 3), Gefahr (Nr. 12)", () => {
+  assert.equal(schritt2_lichtraumprofil("gebaeude").genehmigungspflichtig, false);
+  assert.match(schritt2_lichtraumprofil("gebaeude").quelle, /§ 5 Nr\. 4/);
+  assert.equal(schritt2_lichtraumprofil("formschnitt").genehmigungspflichtig, false);
+  assert.equal(schritt2_lichtraumprofil("anders").genehmigungspflichtig, true);
+  assert.equal(schritt2_baumschaeden("abgestorben").genehmigungspflichtig, false);
+  assert.match(schritt2_baumschaeden("abgestorben").quelle, /§ 5 Nr\. 3/);
+  const g = schritt2_baumschaeden("gefahr");
+  assert.equal(g.genehmigungspflichtig, false);
+  assert.ok(g.zusatzauflagen.some((a) => /anzeigen/.test(a)));
+});
+
+test("Gebührenrahmen aus Umweltgebührenordnung", () => {
+  assert.ok(schritt2_baumschaeden("faellung").zusatzauflagen.some((a) => /25 bis 2\.000 €/.test(a)));
 });
 
 test("Lichtraumprofil nur bei Anliegerpflicht freigestellt", () => {
@@ -85,6 +115,6 @@ test("Baumschäden: Untersuchung ohne Antrag, Fällung mit Zeitraumhinweis", () 
   assert.equal(schritt2_baumschaeden("untersuchung").genehmigungspflichtig, null);
   const r = schritt2_baumschaeden("faellung", "2027-04-15");
   assert.equal(r.genehmigungspflichtig, true);
-  assert.match(r.zeitraumHinweis, /1\. März–30\. September/);
+  assert.match(r.zeitraumHinweis, /1\. März und 30\. September/);
   assert.equal(schritt2_baumschaeden("faellung", null).zeitraumHinweis, null);
 });

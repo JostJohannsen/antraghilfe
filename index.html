@@ -54,16 +54,20 @@
         <input type="checkbox" id="istWalnussEsskastanie">
         <label for="istWalnussEsskastanie">davon Walnuss oder Esskastanie</label>
       </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="istVerkaufsware">
+        <label for="istVerkaufsware">Verkaufsware in Baumschule, Gärtnerei oder Gartenfachhandel</label>
+      </div>
 
       <div id="felder-einzelbaum" class="field-row">
         <div class="field">
-          <label for="stammumfang">Stammumfang in cm</label>
+          <label for="stammumfang">Stammumfang in cm <span class="label-hint">(in 130 cm Höhe gemessen)</span></label>
           <input type="number" id="stammumfang" min="0" inputmode="decimal" placeholder="z. B. 95">
         </div>
       </div>
       <div id="felder-mehrstaemmig" class="field-row hidden">
         <div class="field">
-          <label for="staemme">Stammumfänge aller Stämme in cm (mit Komma getrennt)</label>
+          <label for="staemme">Stammumfänge aller Stämme in cm, in 130 cm Höhe (mit Komma getrennt)</label>
           <input type="text" id="staemme" placeholder="z. B. 35, 55, 40">
         </div>
       </div>
@@ -75,6 +79,10 @@
         <div class="field">
           <label for="eigenerUmfang">Umfang des betroffenen Baums in cm</label>
           <input type="number" id="eigenerUmfang" min="0" inputmode="decimal" placeholder="z. B. 35">
+        </div>
+        <div class="checkbox-row" style="flex-basis:100%">
+          <input type="checkbox" id="kronenBeruehren">
+          <label for="kronenBeruehren">Die Kronen der Bäume berühren sich oder gehen ineinander über</label>
         </div>
       </div>
       <div id="felder-hecke" class="field-row hidden">
@@ -94,9 +102,9 @@
       <p class="sub">Wählen Sie die Maßnahme.</p>
 
       <div class="cat-choice">
-        <button class="cat-btn" data-cat="lichtraumprofil">Rückschnitt<span class="desc">Lichtraumprofil über Wegen</span></button>
+        <button class="cat-btn" data-cat="lichtraumprofil">Schnitt an Krone und Ästen<span class="desc">Weg, Gebäude, Formschnitt</span></button>
         <button class="cat-btn" data-cat="wurzelraum">Arbeiten am Wurzelbereich<span class="desc">Graben oder Aufschütten</span></button>
-        <button class="cat-btn" data-cat="baumschaeden">Baumschäden<span class="desc">Untersuchung oder Fällung</span></button>
+        <button class="cat-btn" data-cat="baumschaeden">Fällung, Baumschäden<span class="desc">Untersuchung, Fällung, Gefahr</span></button>
       </div>
 
       <div id="unterfragen"></div>
@@ -129,6 +137,48 @@
       <div id="voll-ergebnis"></div>
     </section>
 
+    <section class="card no-print hidden" id="card-wertpunkte">
+      <span class="step-label">Ersatzpflanzung</span>
+      <h2>Wie viele Ersatzbäume?</h2>
+      <p class="sub">Abschätzung nach den Wertpunkten der Anlage zur BaumschutzVO. Die Behörde legt den Ersatz im Bescheid fest.</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="w_baumtyp">Baumtyp</label>
+          <select id="w_baumtyp">
+            <option value="laubbaum">Laubbaum</option>
+            <option value="nadelbaum">Nadelbaum</option>
+            <option value="nadelbaum_naturraumtypisch">Nadelbaum, naturraumtypisch (z. B. Kiefer, Eibe)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="w_krone">Kronendurchmesser in m</label>
+          <input type="number" id="w_krone" min="0" step="0.5" inputmode="decimal">
+        </div>
+      </div>
+      <div class="field">
+        <label for="w_zustand">Zustand</label>
+        <select id="w_zustand">
+          <option value="sehr_gut">sehr gut – gesund bis leicht geschädigt</option>
+          <option value="gut" selected>gut – geschädigt</option>
+          <option value="mittel">mittel – stark geschädigt</option>
+          <option value="schlecht">schlecht – sehr stark geschädigt, z. B. altersbedingt</option>
+          <option value="sehr_schlecht">sehr schlecht – absterbend</option>
+        </select>
+      </div>
+      <details class="zuschlaege">
+        <summary>Zu- und Abschläge (optional, legt die Behörde fest)</summary>
+        <div class="field-row">
+          <div class="field"><label for="w_saeule">Säulenform (0–3)</label><input type="number" id="w_saeule" min="0" max="3" value="0"></div>
+          <div class="field"><label for="w_ortsbild">Orts-/Landschaftsbild (0–2)</label><input type="number" id="w_ortsbild" min="0" max="2" value="0"></div>
+          <div class="field"><label for="w_arten">Artenschutz, z. B. Baumhöhlen (0–3)</label><input type="number" id="w_arten" min="0" max="3" value="0"></div>
+          <div class="field"><label for="w_besonders">Besonderheit, z. B. seltene Art (0–1)</label><input type="number" id="w_besonders" min="0" max="1" value="0"></div>
+          <div class="field"><label for="w_abschlag">Abschlag (0–4)</label><input type="number" id="w_abschlag" min="0" max="4" value="0"></div>
+        </div>
+      </details>
+      <button class="primary" id="btn-wertpunkte">Berechnen</button>
+      <div id="wertpunkte-ergebnis" class="hidden"></div>
+    </section>
+
     <section class="card no-print" id="card-antragsdaten">
       <span class="step-label">Antragsentwurf</span>
       <h2>Angaben für den Antrag</h2>
@@ -141,6 +191,10 @@
           <div class="field-row">
             <div class="field"><label for="a_telefon">Telefon</label><input type="text" id="a_telefon" autocomplete="tel"></div>
             <div class="field"><label for="a_email">E-Mail</label><input type="text" id="a_email" autocomplete="email"></div>
+          </div>
+          <div class="field">
+            <label for="a_eigentum">Eigentümer/in des Grundstücks (falls abweichend)</label>
+            <input type="text" id="a_eigentum">
           </div>
           <div class="field">
             <label for="a_rolle">Sie sind</label>

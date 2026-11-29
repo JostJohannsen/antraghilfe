@@ -57,7 +57,7 @@ test("Schnellcheck liefert Kernergebnis, aber keine Bezahlinhalte", async () => 
   assert.equal(r.schritt1.geschuetzt, true);
   assert.equal(r.schritt2.genehmigungspflichtig, true);
   const text = JSON.stringify(r);
-  assert.doesNotMatch(text, /zusatzauflagen|Ersatzpflanzung|§ 39/);
+  assert.doesNotMatch(text, /zusatzauflagen|§ 6|§ 39|Wertpunkte der Anlage/);
 });
 
 test("Schnellcheck lehnt ungültige Eingaben ab", async () => {
@@ -95,7 +95,7 @@ test("Kompletter Ablauf: Checkout → unbezahlt gesperrt → bezahlt freigeschal
   const voll = await (await fetch(`${aktiv.base}/api/ergebnis?session_id=${id}`)).json();
   assert.equal(voll.tarif, "antragspaket");
   assert.ok(voll.schritt2.zusatzauflagen.length > 0);
-  assert.match(voll.schritt2.quelle, /§ 6 BaumschutzVO/);
+  assert.match(voll.schritt2.quelle, /§§ 6–8 und Anlage BaumschutzVO/);
 });
 
 test("Ergebnis mit unbekannter oder manipulierter Session-ID", async () => {

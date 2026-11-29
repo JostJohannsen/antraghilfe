@@ -49,15 +49,46 @@ geprüft (Ordner `G:\Meine Ablage\BaumpflgeJohannsen\Sachverständiger` war in d
 | Schonzeit mit Quelle „HmbBaumSchVO“ | Quelle § 39 Abs. 5 BNatSchG, Hinweis auf § 44 | Die Regel stammt aus dem BNatSchG |
 | keine Prüfung, ob der Eingriff im Wurzelbereich liegt | neue Frage „innerhalb Kronentraufe + 1,5 m?“ | § 4 Abs. 2 BaumschutzVO |
 
-### Nicht prüfbar – keine gesicherte Quelle im Skill
+## Abgleich mit dem amtlichen Verordnungstext (29.11.2026)
 
-Diese Werte stehen weiter im Code. Der Skill enthält dazu **keine Angaben**. Vor dem produktiven Einsatz am Verordnungstext prüfen:
+Grundlage: BaumschutzVO vom 28.02.2023, HmbGVBl. Nr. 10 vom 07.03.2023, S. 81–88
+(von JJ hochgeladenes PDF, vollständig gelesen inkl. Anlage).
 
-- Schutzschwellen: Einzelbaum 80 cm, mehrstämmig 50 cm, Baumgruppe 50/30 cm, Hecke 80 cm Höhe.
-- **Messhöhe des Stammumfangs:** Die Oberfläche nennt 130 cm, DIN 18920:2026-06 (3.14) misst in 1 m Höhe. Welche Höhe die BaumschutzVO vorschreibt, ist im Skill nicht belegt.
-- Ausnahme für Obstbäume, ausgenommen Walnuss und Esskastanie.
-- Freistellung Lichtraumprofil nach § 5 Nr. 2 BaumschutzVO i. V. m. § 23 Abs. 5 HWG (§ 5 ist im Skill nicht ausgewertet).
-- Fundstelle „§ 4 Abs. 2 Satz 3 Nr. 1“ (der Skill bestätigt den Inhalt, nicht Satz und Nummer; im Code jetzt nur noch „§ 4 Abs. 2“).
-- Kriterien des Wertpunkte-Systems für die Ersatzpflanzung (Anlage BaumschutzVO, Tab. 1.1–1.6 und Tab. 2).
-- Ausnahme von der Sperrzeit nach § 39 Abs. 5 BNatSchG für gärtnerisch genutzte Grundflächen: Das ist nicht aus dem Skill, sondern allgemeines Wissen und muss am Gesetzestext geprüft werden.
-- Gebührenrahmen der Bezirksämter.
+### Bestätigt
+
+| Regel im Code | Fundstelle |
+|---|---|
+| Einzelbaum ab 80 cm Stammumfang | § 1 Abs. 1 Satz 1 Nr. 1 |
+| Baumgruppe/-reihe: einer ≥ 50 cm, geschützt nur Bäume ≥ 30 cm | § 1 Abs. 1 Satz 1 Nr. 2 |
+| Mehrstämmig: wenigstens ein Stamm ≥ 50 cm | § 1 Abs. 1 Satz 1 Nr. 3 |
+| **Messhöhe 130 cm**, bei tieferem Kronenansatz unmittelbar darunter | § 1 Abs. 1 Satz 2 |
+| Hecken ab 80 cm Höhe | § 1 Abs. 2 |
+| Obstbäume nicht geschützt, außer Walnuss und Esskastanie | § 1 Abs. 3 Nr. 2 |
+| Wurzelbereich = Kronentraufe + 1,5 m, Hecke + 0,5 m | § 4 Abs. 2 Satz 2 |
+| Abgrabungen, Ausschachtungen, **Aufschüttungen** als Störung | § 4 Abs. 2 Satz 3 Nr. 1 (die ursprüngliche Fundstelle war richtig) |
+| Rückschnitt zur Erfüllung von § 23 Abs. 5 HWG freigestellt | § 5 Nr. 2 |
+| Ausnahmen, Antragsberechtigung, Antragsinhalte | § 6 Abs. 1–4 |
+| Ersatzpflanzung nach Wertpunkten (Baumtyp, Stammumfang, Krone, Zustand, Zu-/Abschläge) | § 7, Anlage Teil I |
+
+### Korrigiert bzw. ergänzt
+
+| Vorher | Jetzt | Fundstelle |
+|---|---|---|
+| Baumgruppe ohne Mindestanzahl und Kronenbedingung | mind. 3 Bäume, Kronenbereiche berühren sich oder gehen ineinander über; ab 80 cm immer als Einzelbaum geschützt | § 1 Abs. 1 Satz 1 Nr. 1 und 2 |
+| – | Verkaufsware in Baumschulen/Gärtnereien nicht geschützt | § 1 Abs. 3 Nr. 1 |
+| – | Hinweis Anwendungsbereich (Wald, NSG, Naturdenkmal, die meisten LSG) | § 2 |
+| Schnitt: nur Weg/sonstiges | zusätzlich freigestellt: Äste bis 15 cm Umfang bis 1,5 m vor Gebäude; Formschnitt von Hecken, Form- und Kopfbäumen | § 5 Nr. 4, Nr. 1 |
+| Baumschäden: Untersuchung/Fällung | zusätzlich: abgestorbene/umgestürzte Bäume freigestellt; akute Gefahr freigestellt mit Anzeige- und Dokumentationspflicht | § 5 Nr. 3, Nr. 12, § 12 Abs. 1 Nr. 3 |
+| Fällung ohne Ausnahmegründe | Rechtsanspruch (§ 6 Abs. 1 Nr. 1, 3) und Ermessen (§ 6 Abs. 2 Nr. 1, 4, 6) benannt | § 6 |
+| Antragsangaben ohne Eigentumsverhältnisse | Eigentumsverhältnisse ergänzt | § 6 Abs. 4 |
+| „Gebührenrahmen nicht verlässlich bekannt“ | 25 bis 2.000 € | Anlage 1 Nr. 7.24.2 Umweltgebührenordnung i. d. F. von Art. 2 der VO vom 28.02.2023 |
+| – | Rechner Ersatzpflanzung nach Wertpunkten (Tab. 1.1–1.7, Tab. 2) | Anlage Teil I |
+
+### Weiterhin offen / Auslegung
+
+- Gebührenrahmen: Stand der Verordnung von 2023; spätere Änderungen der Umweltgebührenordnung wurden nicht geprüft.
+- Anlage Tab. 1.4: Bei „sehr schlecht, absterbend“ werden „die bis dahin erreichten Wertpunkte“ auf 5 begrenzt.
+  Ob Zu- und Abschläge danach noch hinzukommen, regelt der Text nicht ausdrücklich. Der Rechner rechnet sie hinzu und weist darauf hin.
+- Zu- und Abschläge sind Ermessenswerte der Behörde („bis zu“); der Rechner liefert eine Abschätzung.
+- Ausnahme von der Sperrzeit nach § 39 Abs. 5 BNatSchG für gärtnerisch genutzte Grundflächen: allgemeines Wissen, am Gesetzestext prüfen.
+- Ob spätere Änderungen der BaumschutzVO nach März 2023 existieren, wurde nicht geprüft (§ 13 ist am 08.03.2026 außer Kraft getreten).
