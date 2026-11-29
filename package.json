@@ -5,6 +5,10 @@
   "description": "Interner Entscheidungsbaum-Rechner zur Genehmigungspflicht nach der Hamburgischen Baumschutzverordnung (HmbBaumSchVO) 2023",
   "type": "module",
   "scripts": {
+    "start": "node server.js",
     "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

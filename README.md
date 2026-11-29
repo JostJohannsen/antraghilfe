@@ -26,11 +26,22 @@ test/logik.test.js            Unit-Tests der Logik
 
 ## Nutzung
 
-Wegen ES-Modulen über einen lokalen Server öffnen, z. B.:
+Wegen ES-Modulen über einen Server öffnen:
 
 ```bash
-python3 -m http.server 8000   # dann http://localhost:8000
+npm start          # http://localhost:3000 (Port über Umgebungsvariable PORT)
 ```
+
+`server.js` ist ein statischer Webserver ohne Abhängigkeiten und liefert nur `index.html` und `src/` aus.
+
+## Deployment auf Railway
+
+1. railway.app → **New Project → Deploy from GitHub repo** → `antraghilfe` wählen.
+2. Unter **Settings → Source** den Branch einstellen (derzeit `claude/go-3q78bq`).
+3. Railway erkennt Node automatisch und startet mit `npm start`; den `PORT` setzt Railway selbst.
+4. **Settings → Networking → Generate Domain** erzeugt den öffentlichen Link.
+
+Hinweis: Der Link ist für jeden erreichbar, der ihn kennt. Die App selbst speichert keine Daten.
 
 Tests (Node ≥ 18, keine Abhängigkeiten):
 
