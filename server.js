@@ -27,6 +27,8 @@ const TYPES = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".ico": "image/x-icon",
 };
 
@@ -148,7 +150,7 @@ export function createServer({ env = process.env, fetchFn = fetch } = {}) {
       const daten = await readFile(join(ROOT, rel));
       res.writeHead(200, {
         "Content-Type": TYPES[extname(rel)] ?? "application/octet-stream",
-        "Cache-Control": "no-cache",
+        "Cache-Control": /\.(jpg|webp|png)$/.test(rel) ? "public, max-age=86400" : "no-cache",
         ...SICHERHEIT,
       });
       res.end(req.method === "HEAD" ? undefined : daten);

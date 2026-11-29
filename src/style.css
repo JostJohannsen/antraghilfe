@@ -140,3 +140,14 @@ legend { font-weight: 600; font-size: 0.9rem; padding: 0 6px; }
   .antrag-dokument { border: none; padding: 0; }
   .antrag-dokument .luecke { color: inherit; }
 }
+
+/* ---------- Briefkopf ---------- */
+.briefkopf { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+.briefkopf .logo {
+  width: 96px; height: 96px; border-radius: 50%; background: #fff; flex: none;
+  /* Logo hat weißen Grund – im Dunkelmodus als heller Kreis darstellen */
+  box-shadow: 0 0 0 1px var(--border);
+}
+.briefkopf address { font-style: normal; font-size: 0.85rem; color: var(--text-muted); line-height: 1.45; }
+.briefkopf address strong { color: var(--text); }
+@media (max-width: 440px) { .briefkopf .logo { width: 72px; height: 72px; } }
