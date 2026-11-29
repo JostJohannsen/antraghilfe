@@ -1,0 +1,10 @@
+{
+  "name": "antraghilfe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interner Entscheidungsbaum-Rechner zur Genehmigungspflicht nach der Hamburgischen Baumschutzverordnung (HmbBaumSchVO) 2023",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Genehmigungsprüfung Baumschutz Hamburg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="page">
+    <h1>Genehmigungsprüfung Baumschutz Hamburg</h1>
+    <p>Interner Entscheidungsbaum-Rechner nach der Hamburgischen Baumschutzverordnung (HmbBaumSchVO) 2023. Grundlage ausschließlich der amtliche Verordnungstext sowie eigene frühere Antragsunterlagen — keine Inhalte aus Drittgutachten.</p>
+  </header>
+
+  <section class="card" id="card-schritt1">
+    <span class="step-label">Schritt 1</span>
+    <h2>Grundprüfung: Genehmigungspflicht</h2>
+    <p class="sub">Angaben zum Baum / Gehölz.</p>
+
+    <div class="field">
+      <label for="wuchsform">Wuchsform</label>
+      <select id="wuchsform">
+        <option value="einzelbaum">Einzelbaum</option>
+        <option value="mehrstaemmig">Mehrstämmiger Baum</option>
+        <option value="baumgruppe_reihe">Baumgruppe / Baumreihe</option>
+        <option value="hecke">Hecke</option>
+      </select>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="istObstbaum">
+      <label for="istObstbaum">Obstbaum</label>
+    </div>
+    <div class="checkbox-row hidden" id="row-walnuss">
+      <input type="checkbox" id="istWalnussEsskastanie">
+      <label for="istWalnussEsskastanie">davon Walnuss oder Esskastanie (bleibt geschützt)</label>
+    </div>
+
+    <div id="felder-einzelbaum" class="field-row">
+      <div class="field">
+        <label for="stammumfang">Stammumfang (cm, Höhe 130 cm)</label>
+        <input type="number" id="stammumfang" min="0" placeholder="z. B. 95">
+      </div>
+    </div>
+
+    <div id="felder-mehrstaemmig" class="field-row hidden">
+      <div class="field">
+        <label for="staemme">Stammumfänge aller Stämme (cm, mit Komma getrennt)</label>
+        <input type="text" id="staemme" placeholder="z. B. 35, 55, 40">
+      </div>
+    </div>
+
+    <div id="felder-gruppe" class="field-row hidden">
+      <div class="field">
+        <label for="staemmeGruppe">Stammumfänge in der Gruppe/Reihe (cm, mit Komma getrennt)</label>
+        <input type="text" id="staemmeGruppe" placeholder="z. B. 35, 55, 40">
+      </div>
+      <div class="field">
+        <label for="eigenerUmfang">Umfang des geprüften Einzelbaums (cm)</label>
+        <input type="number" id="eigenerUmfang" min="0" placeholder="z. B. 35">
+      </div>
+    </div>
+
+    <div id="felder-hecke" class="field-row hidden">
+      <div class="field">
+        <label for="hoehe">Höhe der Hecke (cm)</label>
+        <input type="number" id="hoehe" min="0" placeholder="z. B. 120">
+      </div>
+    </div>
+
+    <button class="primary" id="btn-pruefen">Prüfen</button>
+    <div id="ergebnis-schritt1" class="result hidden" style="margin-top:18px;"></div>
+  </section>
+
+  <section class="card hidden" id="card-schritt2">
+    <span class="step-label">Schritt 2</span>
+    <h2>Kategorie wählen</h2>
+    <p class="sub">Welche Maßnahme ist geplant?</p>
+
+    <div class="cat-choice">
+      <button class="cat-btn" data-cat="lichtraumprofil">Lichtraumprofil<span class="desc">Rückschnitt über Verkehrswegen</span></button>
+      <button class="cat-btn" data-cat="wurzelraum">Eingriff Wurzelraum<span class="desc">Grabung oder Auffüllung</span></button>
+      <button class="cat-btn" data-cat="baumschaeden">Baumschäden<span class="desc">Untersuchung oder Fällung</span></button>
+    </div>
+
+    <div id="unterfragen"></div>
+    <div id="ergebnis-schritt2" class="result hidden" style="margin-top:14px;"></div>
+  </section>
+
+  <footer class="page">
+    Internes Arbeitswerkzeug · keine Rechtsberatung · Ergebnisse vor Antragstellung gegen den Verordnungstext im Original prüfen
+  </footer>
+</div>
+
+<script type="module" src="src/ui.js"></script>
+</body>
+</html>
