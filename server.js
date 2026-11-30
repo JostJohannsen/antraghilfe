@@ -5,6 +5,7 @@
 //   STRIPE_SECRET_KEY         sk_test_… / sk_live_…  (ohne: Bezahlstufen deaktiviert)
 //   PREIS_ANTRAGSPAKET_CENT   Preis Antragspaket in Cent
 //   PREIS_PRUEFUNG_CENT       Preis Antrag + Sachverständigenprüfung in Cent
+//   PRUEFUNG_PAUSE_BIS        optional JJJJ-MM-TT: Prüfstufe bis dahin nicht buchbar (Urlaub)
 //   PREISE_INKL_MWST          "ja" (Standard) | "nein" (Kleinunternehmer)
 //   PUBLIC_URL                z. B. https://antraghilfe-production.up.railway.app
 //   KONTAKT_EMAIL             Empfänger für Prüfaufträge (Stufe 3)
@@ -15,7 +16,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { schnellcheck, vollauswertung, pruefeEingaben, EingabeFehler } from "./lib/auswertung.js";
-import { TARIFE, preisCent, tarifUebersicht } from "./lib/tarife.js";
+import { TARIFE, preisCent, tarifUebersicht, pauseBis } from "./lib/tarife.js";
 import { stripeAktiv, checkoutAnlegen, sessionAbrufen } from "./lib/stripe.js";
 import { berechneWertpunkte } from "./lib/03-ersatzpflanzung.js";
 
@@ -87,6 +88,8 @@ async function api(req, res, pfad, { env, fetchFn }) {
     if (!tarif || tarif.kostenlos) throw new EingabeFehler("Unbekannter Tarif");
     if (body.zustimmung !== true) throw new EingabeFehler("Bitte AGB und Widerrufshinweis bestätigen");
     if (!stripeAktiv(env)) return json(res, 503, { fehler: "Die Bezahlung ist noch nicht freigeschaltet." });
+    const pause = pauseBis(tarif.id, env);
+    if (pause) return json(res, 409, { fehler: `Die Sachverständigen-Prüfung ist bis zum ${pause} pausiert. Bitte wählen Sie das Antragspaket oder buchen Sie ab diesem Datum.` });
     const preis = preisCent(tarif.id, env);
     if (!preis) return json(res, 503, { fehler: "Für diesen Tarif ist noch kein Preis hinterlegt." });
     const eingaben = pruefeEingaben(body.eingaben);

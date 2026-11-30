@@ -233,7 +233,7 @@ async function ladeTarife() {
         <ul>${t.leistungen.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
         ${t.kostenlos
           ? `<button class="secondary" data-start>Jetzt prüfen</button>`
-          : `<button class="primary" data-tarif="${esc(t.id)}" data-name="${esc(t.name)}" data-preis="${t.preisCent ?? ""}" ${t.preisCent && aktiv ? "" : "disabled"}>${t.preisCent && aktiv ? "Auswählen" : "Bald verfügbar"}</button>`}
+          : `<button class="primary" data-tarif="${esc(t.id)}" data-name="${esc(t.name)}" data-preis="${t.preisCent ?? ""}" ${t.preisCent && aktiv && !t.pausiertBis ? "" : "disabled"}>${t.pausiertBis ? `Pausiert bis ${esc(t.pausiertBis)}` : t.preisCent && aktiv ? "Auswählen" : "Bald verfügbar"}</button>${t.pausiertBis ? `<p class="klein">Wegen Abwesenheit ist die Prüfung bis ${esc(t.pausiertBis)} nicht buchbar. Das Antragspaket ist weiter verfügbar.</p>` : ""}`}
       </div>`).join("");
 
     $("tarife").querySelector("[data-start]")?.addEventListener("click", () =>

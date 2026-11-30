@@ -51,3 +51,13 @@ test("Vorschau-Zugang: ohne VORSCHAU_CODE gesperrt, mit Code offen", async () =>
   assert.match((await ok.json()).tarifName, /Vorschau/);
   s2.close();
 });
+
+test("Urlaubspause der Prüfstufe", async () => {
+  const { pauseBis } = await import("../lib/tarife.js");
+  const env = { PRUEFUNG_PAUSE_BIS: "2026-12-20" };
+  assert.equal(pauseBis("pruefung", env, new Date("2026-12-10T12:00:00Z")), "20.12.2026");
+  assert.equal(pauseBis("pruefung", env, new Date("2026-12-20T12:00:00Z")), null); // ab dem Tag buchbar
+  assert.equal(pauseBis("antragspaket", env, new Date("2026-12-10T12:00:00Z")), null);
+  assert.equal(pauseBis("pruefung", {}, new Date()), null);
+  assert.equal(pauseBis("pruefung", { PRUEFUNG_PAUSE_BIS: "morgen" }, new Date()), null);
+});
