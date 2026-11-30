@@ -473,7 +473,9 @@ $("btn-karte-suche").addEventListener("click", async () => {
   if (!karte) return;
   const q = `${wert("a_strasse")}, ${wert("a_plz")} Hamburg`;
   if (!wert("a_strasse")) {
-    $("karte-hinweis").textContent = "Bitte zuerst Straße und Hausnummer eintragen.";
+    $("karte-hinweis").textContent = "Bitte zuerst Straße und Hausnummer im Feld „Straße“ weiter oben eintragen, dann erneut suchen.";
+    $("a_strasse").scrollIntoView({ block: "center", behavior: "smooth" });
+    $("a_strasse").focus();
     return;
   }
   $("karte-hinweis").textContent = "Suche läuft …";
