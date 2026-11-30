@@ -522,7 +522,7 @@ function antragAlsText() {
     `Zeitpunkt: ${wert("a_zeitpunkt")}`,
     `Ersatzpflanzung: ${wert("a_ersatz_anzahl")} × ${wert("a_ersatz_art")}, Standort ${wert("a_ersatz_ort")}`,
     `Ausführung: ${ausfuehrungText()}`,
-    ...(massnahmenListe().length ? [`Baumpflegerische Maßnahmen (ZTV-Baumpflege 2017): ${massnahmenListe().map((m) => `${m.titel} (Abschn. ${m.ztv})`).join(
+    ...(massnahmenListe().length ? [`Baumpflegerische Maßnahmen (ZTV-Baumpflege 2017): ${massnahmenListe().map((m) => `${m.titel} (Abschn. ${m.ztv})`).join("; ")}`] : []),
   ].join("\n");
 }
 
