@@ -163,3 +163,6 @@ legend { font-weight: 600; font-size: 0.9rem; padding: 0 6px; }
 .wp-tabelle tr.summe td { font-weight: 700; border-bottom: none; }
 .wp-ergebnis { font-size: 1.15rem; font-weight: 700; margin: 6px 0; }
 .klein-hinweis { font-size: 0.82rem !important; color: var(--text-muted); }
+
+.antrag-dokument .karten-paar { display: flex; gap: 2%; margin: 6px 0 10px; }
+.antrag-dokument .karten-paar img { width: 49%; border: 1px solid #999; break-inside: avoid; }

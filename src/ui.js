@@ -508,6 +508,89 @@ $("btn-karte-suche").addEventListener("click", async () => {
   }
 });
 
+// --- Kartenausschnitt als Bild im Antragsdokument (Druck/PDF) ---
+let kartePromise = Promise.resolve();
+window.druckeAntrag = async () => {
+  await kartePromise;
+  window.print();
+};
+
+function ladeKachel(z, x, y) {
+  return new Promise((ok, fehler) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => ok(img);
+    img.onerror = () => fehler(new Error("Kachel"));
+    img.src = `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+  });
+}
+
+async function karteAlsBild(lat, lon, z, w, h) {
+  const n = 2 ** z;
+  const rad = (lat * Math.PI) / 180;
+  const fx = ((lon + 180) / 360) * n;
+  const fy = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n;
+  const tx = Math.floor(fx);
+  const ty = Math.floor(fy);
+  const kacheln = [];
+  for (let i = -2; i <= 2; i++) {
+    for (let j = -2; j <= 2; j++) {
+      const px = w / 2 + (tx + i - fx) * 256;
+      const py = h / 2 + (ty + j - fy) * 256;
+      if (px + 256 > 0 && px < w && py + 256 > 0 && py < h) kacheln.push({ x: tx + i, y: ty + j, px, py });
+    }
+  }
+  const bilder = await Promise.all(kacheln.map((k) => ladeKachel(z, k.x, k.y)));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d");
+  g.fillStyle = "#e8e8e8";
+  g.fillRect(0, 0, w, h);
+  kacheln.forEach((k, i) => g.drawImage(bilder[i], k.px, k.py));
+  // Baumstandort: roter Punkt mit weißem Rand und Fadenkreuz
+  g.lineWidth = 3;
+  g.strokeStyle = "#fff";
+  g.fillStyle = "#c0392b";
+  g.beginPath();
+  g.arc(w / 2, h / 2, 9, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = "#c0392b";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(w / 2, h / 2, 18, 0, Math.PI * 2);
+  g.stroke();
+  // Quellenangabe
+  g.font = "12px sans-serif";
+  const t = "© OpenStreetMap-Mitwirkende";
+  const tb = g.measureText(t).width + 10;
+  g.fillStyle = "rgba(255,255,255,.85)";
+  g.fillRect(w - tb, h - 20, tb, 20);
+  g.fillStyle = "#333";
+  g.fillText(t, w - tb + 5, h - 6);
+  return c.toDataURL("image/png");
+}
+
+async function karteInDokument() {
+  const box = $("antrag-karten");
+  if (!box) return;
+  const lat = Number(wert("a_lat"));
+  const lon = Number(wert("a_lon"));
+  if (!wert("a_lat") || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    box.innerHTML = '<p class="klein"><span class="luecke">Kein Baumstandort auf der Karte markiert – bitte im Formular markieren oder einen Lageplan beilegen.</span></p>';
+    return;
+  }
+  box.innerHTML = '<p class="klein">Kartenausschnitt wird erstellt …</p>';
+  try {
+    const [detail, uebersicht] = await Promise.all([karteAlsBild(lat, lon, 18, 640, 400), karteAlsBild(lat, lon, 15, 640, 400)]);
+    box.innerHTML = `<p class="klein">Lageplan (roter Punkt = Baumstandort), links Detailausschnitt, rechts Übersicht:</p>
+      <div class="karten-paar"><img alt="Detailkarte mit Baumstandort" src="${detail}"><img alt="Übersichtskarte mit Baumstandort" src="${uebersicht}"></div>`;
+  } catch {
+    box.innerHTML = '<p class="klein"><span class="luecke">Kartenausschnitt konnte nicht erzeugt werden – bitte einen Lageplan mit eingezeichnetem Baumstandort beilegen.</span></p>';
+  }
+}
+
 // --- Maßnahmenkatalog (ZTV-Baumpflege 2017) ---
 let katalogDaten = null;
 
@@ -595,6 +678,7 @@ $("btn-drucken").addEventListener("click", () => {
       ${wert("a_lat") ? `<tr><th>Koordinaten</th><td>${esc(wert("a_lat"))}, ${esc(wert("a_lon"))} (WGS 84), <a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(wert("a_lat"))}&mlon=${encodeURIComponent(wert("a_lon"))}#map=19/${encodeURIComponent(wert("a_lat"))}/${encodeURIComponent(wert("a_lon"))}">Karte</a></td></tr>` : ""}
       <tr><th>Eigentümer/in</th><td>${wert("a_eigentum") ? esc(wert("a_eigentum")) : esc(wert("a_name")) || oder("")} (Antragsteller/in: ${esc(wert("a_rolle"))})</td></tr>
     </table>
+    <div id="antrag-karten" class="antrag-karten"></div>
 
     <h2>3. Baum</h2>
     <table>
@@ -619,15 +703,16 @@ $("btn-drucken").addEventListener("click", () => {
     ${schutzmassnahmen.length ? `<h2>7. Vorgesehene Schutzmaßnahmen</h2><ul>${schutzmassnahmen.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 
     <h2>Anlagen</h2>
-    <ul><li>Lageplan mit eingezeichnetem Baumstandort</li><li>Fotos des Baumes (Gesamtansicht und Maßnahmenbereich)${fotoPflicht ? (wert("a_foto") === "ja" ? " – erforderlich bei Fällung, liegt bei" : ' – <span class="luecke">erforderlich bei Fällung: Foto ergänzen</span>') : ""}</li><li>ggf. Gutachten bzw. Pläne der Baumaßnahme</li></ul>
+    <ul><li>Lageplan: Kartenausschnitt mit eingezeichnetem Baumstandort (Abschnitt 2)${wert("a_lat") ? "" : ' – <span class="luecke">Baum auf der Karte markieren oder Lageplan beilegen</span>'}</li><li>Fotos des Baumes (Gesamtansicht und Maßnahmenbereich)${fotoPflicht ? (wert("a_foto") === "ja" ? " – erforderlich bei Fällung, liegt bei" : ' – <span class="luecke">erforderlich bei Fällung: Foto ergänzen</span>') : ""}</li><li>ggf. Gutachten bzw. Pläne der Baumaßnahme</li></ul>
 
     <p>Für Rückfragen stehe ich gern zur Verfügung.</p>
     <p>Mit freundlichen Grüßen</p>
     <p class="unterschrift">_______________________________<br>${oder(wert("a_name"), "Unterschrift")}</p>
 
     <p class="fusszeile">Rechtsgrundlage: § 6 Abs. 4 Hamburgische Baumschutzverordnung vom 28.02.2023 (HmbGVBl. Nr. 10/2023, S. 81). Entwurf erstellt mit der Antraghilfe des Sachverständigenbüros Jost Johannsen – keine Rechtsberatung.</p>
-    <div class="button-row no-print"><button class="primary" onclick="window.print()">Drucken / als PDF speichern</button></div>`;
+    <div class="button-row no-print"><button class="primary" onclick="druckeAntrag()">Drucken / als PDF speichern</button></div>`;
   $("antrag-dokument").classList.remove("hidden");
+  kartePromise = karteInDokument();
   $("antrag-dokument").scrollIntoView({ behavior: "smooth" });
 });
 
