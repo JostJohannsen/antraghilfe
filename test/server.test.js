@@ -61,3 +61,32 @@ test("Urlaubspause der Prüfstufe", async () => {
   assert.equal(pauseBis("pruefung", {}, new Date()), null);
   assert.equal(pauseBis("pruefung", { PRUEFUNG_PAUSE_BIS: "morgen" }, new Date()), null);
 });
+
+test("Wochengrenzen (Mo 00:00 deutsche Zeit)", async () => {
+  const { wochenGrenzen, datumDe } = await import("../lib/tarife.js");
+  // Montag 30.11.2026 12:00 Berlin (Winterzeit, UTC+1): Woche beginnt Mo 30.11. 00:00 = 29.11. 23:00 UTC
+  const g = wochenGrenzen(new Date("2026-11-30T11:00:00Z"));
+  assert.equal(new Date(g.start * 1000).toISOString(), "2026-11-29T23:00:00.000Z");
+  assert.equal(new Date(g.naechste * 1000).toISOString(), "2026-12-06T23:00:00.000Z");
+  assert.equal(datumDe(g.naechste), "07.12.2026");
+  // Sonntag 06.12. 23:30 Berlin gehört noch zur selben Woche
+  const g2 = wochenGrenzen(new Date("2026-12-06T22:30:00Z"));
+  assert.equal(g2.start, g.start);
+  // Sommerzeit: Montag 06.07.2026 00:00 Berlin = 05.07. 22:00 UTC
+  const g3 = wochenGrenzen(new Date("2026-07-08T10:00:00Z"));
+  assert.equal(new Date(g3.start * 1000).toISOString(), "2026-07-05T22:00:00.000Z");
+});
+
+test("Wochenkontingent: ausgebucht nach 15 Prüfungen", async () => {
+  const jetzt = Math.floor(Date.now() / 1000);
+  const sessions = Array.from({ length: 15 }, (_, i) => ({ id: `cs_test_${i}`, status: "complete", payment_status: "paid", created: jetzt, metadata: { tarif: "pruefung" } }));
+  const fetchFn = async () => ({ ok: true, json: async () => ({ data: sessions, has_more: false }) });
+  const s = createServer({ env: { STRIPE_SECRET_KEY: "sk_test_x", PREIS_PRUEFUNG_CENT: "8900" }, fetchFn });
+  await new Promise((r) => s.listen(0, "127.0.0.1", r));
+  const b = `http://127.0.0.1:${s.address().port}`;
+  const t = await (await fetch(b + "/api/tarife")).json();
+  assert.match(t.tarife.find((x) => x.id === "pruefung").ausgebuchtBis, /^\d{2}\.\d{2}\.\d{4}$/);
+  const r = await fetch(b + "/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tarif: "pruefung", zustimmung: true, eingaben: { schritt1: { wuchsform: "einzelbaum", stammumfang_cm: 150 } } }) });
+  assert.equal(r.status, 409);
+  s.close();
+});

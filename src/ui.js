@@ -233,7 +233,7 @@ async function ladeTarife() {
         <ul>${t.leistungen.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
         ${t.kostenlos
           ? `<button class="secondary" data-start>Jetzt prüfen</button>`
-          : `<button class="primary" data-tarif="${esc(t.id)}" data-name="${esc(t.name)}" data-preis="${t.preisCent ?? ""}" ${t.preisCent && aktiv && !t.pausiertBis ? "" : "disabled"}>${t.pausiertBis ? `Pausiert bis ${esc(t.pausiertBis)}` : t.preisCent && aktiv ? "Auswählen" : "Bald verfügbar"}</button>${t.pausiertBis ? `<p class="klein">Wegen Abwesenheit ist die Prüfung bis ${esc(t.pausiertBis)} nicht buchbar. Das Antragspaket ist weiter verfügbar.</p>` : ""}`}
+          : `<button class="primary" data-tarif="${esc(t.id)}" data-name="${esc(t.name)}" data-preis="${t.preisCent ?? ""}" ${t.preisCent && aktiv && !t.pausiertBis && !t.ausgebuchtBis ? "" : "disabled"}>${t.pausiertBis ? `Pausiert bis ${esc(t.pausiertBis)}` : t.ausgebuchtBis ? "Diese Woche ausgebucht" : t.preisCent && aktiv ? "Auswählen" : "Bald verfügbar"}</button>${t.ausgebuchtBis ? `<p class="klein">Die Prüfungen dieser Woche sind vergeben. Wieder buchbar ab ${esc(t.ausgebuchtBis)}. Das Antragspaket ist weiter verfügbar.</p>` : ""}${t.pausiertBis ? `<p class="klein">Wegen Abwesenheit ist die Prüfung bis ${esc(t.pausiertBis)} nicht buchbar. Das Antragspaket ist weiter verfügbar.</p>` : ""}`}
       </div>`).join("");
 
     $("tarife").querySelector("[data-start]")?.addEventListener("click", () =>

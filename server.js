@@ -6,6 +6,7 @@
 //   PREIS_ANTRAGSPAKET_CENT   Preis Antragspaket in Cent
 //   PREIS_PRUEFUNG_CENT       Preis Antrag + Sachverständigenprüfung in Cent
 //   PRUEFUNG_PAUSE_BIS        optional JJJJ-MM-TT: Prüfstufe bis dahin nicht buchbar (Urlaub)
+//   PRUEFUNG_MAX_PRO_WOCHE    optional, Standard 15: Prüfungen je Kalenderwoche
 //   PREISE_INKL_MWST          "ja" (Standard) | "nein" (Kleinunternehmer)
 //   PUBLIC_URL                z. B. https://antraghilfe-production.up.railway.app
 //   KONTAKT_EMAIL             Empfänger für Prüfaufträge (Stufe 3)
@@ -16,8 +17,8 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { schnellcheck, vollauswertung, pruefeEingaben, EingabeFehler } from "./lib/auswertung.js";
-import { TARIFE, preisCent, tarifUebersicht, pauseBis } from "./lib/tarife.js";
-import { stripeAktiv, checkoutAnlegen, sessionAbrufen } from "./lib/stripe.js";
+import { TARIFE, preisCent, tarifUebersicht, pauseBis, wochenGrenzen, wochenLimit, datumDe } from "./lib/tarife.js";
+import { stripeAktiv, checkoutAnlegen, sessionAbrufen, buchungenZaehlen } from "./lib/stripe.js";
 import { berechneWertpunkte } from "./lib/03-ersatzpflanzung.js";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
@@ -66,6 +67,26 @@ function basisUrl(req, env) {
   return `${proto}://${req.headers.host}`;
 }
 
+
+// Wochenkontingent der Prüfstufe. Zählt über die Stripe-Sessions der laufenden Woche (kurz zwischengespeichert).
+let kontingentCache = { bis: 0, wert: null };
+async function pruefungKontingent(env, fetchFn, { frisch = false } = {}) {
+  if (!stripeAktiv(env)) return { voll: false };
+  const jetzt = Date.now();
+  if (!frisch && kontingentCache.wert && kontingentCache.bis > jetzt) return kontingentCache.wert;
+  const { start, naechste } = wochenGrenzen();
+  const max = wochenLimit(env);
+  let wert;
+  try {
+    const n = await buchungenZaehlen("pruefung", start, { env, fetchFn });
+    wert = { voll: n >= max, ab: n >= max ? datumDe(naechste) : null };
+  } catch {
+    return { voll: false }; // Stripe nicht erreichbar: nicht sperren, Zahlung scheitert dann ohnehin sichtbar
+  }
+  kontingentCache = { bis: jetzt + 60_000, wert };
+  return wert;
+}
+
 async function api(req, res, pfad, { env, fetchFn }) {
   const stripeOpts = { env, fetchFn };
 
@@ -74,7 +95,9 @@ async function api(req, res, pfad, { env, fetchFn }) {
   }
 
   if (pfad === "/api/tarife" && req.method === "GET") {
-    return json(res, 200, { tarife: tarifUebersicht(env), bezahlungAktiv: stripeAktiv(env) });
+    const kont = await pruefungKontingent(env, fetchFn);
+    const tarife = tarifUebersicht(env).map((t) => (t.id === "pruefung" ? { ...t, ausgebuchtBis: kont.voll ? kont.ab : null } : t));
+    return json(res, 200, { tarife, bezahlungAktiv: stripeAktiv(env) });
   }
 
   if (pfad === "/api/schnellcheck" && req.method === "POST") {
@@ -90,6 +113,10 @@ async function api(req, res, pfad, { env, fetchFn }) {
     if (!stripeAktiv(env)) return json(res, 503, { fehler: "Die Bezahlung ist noch nicht freigeschaltet." });
     const pause = pauseBis(tarif.id, env);
     if (pause) return json(res, 409, { fehler: `Die Sachverständigen-Prüfung ist bis zum ${pause} pausiert. Bitte wählen Sie das Antragspaket oder buchen Sie ab diesem Datum.` });
+    if (tarif.id === "pruefung") {
+      const kont = await pruefungKontingent(env, fetchFn, { frisch: true });
+      if (kont.voll) return json(res, 409, { fehler: `Die Sachverständigen-Prüfung ist diese Woche ausgebucht. Wieder buchbar ab ${kont.ab}. Das Antragspaket ist weiter verfügbar.` });
+    }
     const preis = preisCent(tarif.id, env);
     if (!preis) return json(res, 503, { fehler: "Für diesen Tarif ist noch kein Preis hinterlegt." });
     const eingaben = pruefeEingaben(body.eingaben);
