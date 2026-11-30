@@ -220,6 +220,10 @@
             <div class="field"><label for="a_flurstueck">Flurstück</label><input type="text" id="a_flurstueck"></div>
             <div class="field"><label for="a_gemarkung">Gemarkung</label><input type="text" id="a_gemarkung"></div>
           </div>
+          <div class="field">
+            <label for="a_standort_baum">Genauer Standort des Baumes auf dem Grundstück</label>
+            <input type="text" id="a_standort_baum" placeholder="z. B. Baum Nr. 3, Vorgarten, ca. 4 m südlich der Hauswand, an der Grenze zu Nr. 12">
+          </div>
         </fieldset>
         <fieldset>
           <legend>Baum</legend>
@@ -229,6 +233,21 @@
           </div>
           <div class="field"><label for="a_grund">Grund der Maßnahme</label><textarea id="a_grund" rows="3" placeholder="kurz und sachlich, z. B. Schrägstand zum Nachbarhaus, Stammfäule, Gefahr von Windwurf"></textarea></div>
           <div class="field"><label for="a_zeitpunkt">Geplanter Zeitpunkt</label><input type="text" id="a_zeitpunkt" placeholder="z. B. Januar 2027"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Ausführung und Fotos</legend>
+          <div class="field">
+            <label for="a_ausfuehrung">Ausführung der Maßnahme</label>
+            <select id="a_ausfuehrung">
+              <option value="firma">Beauftragte Fachfirma, Ausführung nach ZTV-Baumpflege</option>
+              <option value="offen">Fachfirma noch nicht beauftragt</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="a_firma">Fachfirma (Name)</label><input type="text" id="a_firma"></div>
+            <div class="field"><label for="a_firma_anschrift">Anschrift der Fachfirma</label><input type="text" id="a_firma_anschrift"></div>
+          </div>
+          <p class="klein">Dem Antrag beifügen: Fotos des Baumes (Gesamtansicht und Maßnahmenbereich) sowie einen Lageplan mit eingezeichnetem Baumstandort. Die Fotos werden hier nicht hochgeladen; Sie fügen sie dem Antrag selbst bei.</p>
         </fieldset>
         <fieldset>
           <legend>Ersatzpflanzung (Vorschlag)</legend>

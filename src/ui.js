@@ -383,15 +383,23 @@ function massnahmeText() {
   return { faellung: "Fällung", abgestorben: "Beseitigung eines abgestorbenen Baumes", gefahr: "Maßnahme zur Gefahrenabwehr" }[s2.entscheidung] ?? "eingehende Untersuchung";
 }
 
+function ausfuehrungText() {
+  if ($("a_ausfuehrung").value !== "firma") return "Eine Fachfirma wird nach Erteilung der Genehmigung beauftragt und der Behörde namentlich mitgeteilt.";
+  const firma = [wert("a_firma"), wert("a_firma_anschrift")].filter(Boolean).join(", ");
+  return `Die Maßnahme wird durch die beauftragte Fachfirma ${firma || "(Name ergänzen)"} ausgeführt. Die Baumpflegearbeiten erfolgen nach ZTV-Baumpflege 2017 durch qualifiziertes Fachpersonal (European Treeworker).`;
+}
+
 function antragAlsText() {
   return [
     `Antragsteller/in: ${wert("a_name")}, ${wert("a_anschrift")}, Tel. ${wert("a_telefon")}, ${wert("a_email")}`,
     `Standort: ${wert("a_strasse")}, ${wert("a_plz")} Hamburg, Flurstück ${wert("a_flurstueck")}, Gemarkung ${wert("a_gemarkung")}, Bezirk ${wert("a_bezirk")}`,
+    `Genauer Baumstandort: ${wert("a_standort_baum")}`,
     `Baum: ${wert("a_art")}, ${baumMasse()}, Kronendurchmesser ${wert("a_krone")} m`,
     `Maßnahme: ${massnahmeText()}`,
     `Grund: ${wert("a_grund")}`,
     `Zeitpunkt: ${wert("a_zeitpunkt")}`,
     `Ersatzpflanzung: ${wert("a_ersatz_anzahl")} × ${wert("a_ersatz_art")}, Standort ${wert("a_ersatz_ort")}`,
+    `Ausführung: ${ausfuehrungText()}`,
   ].join("\n");
 }
 
@@ -417,6 +425,7 @@ $("btn-drucken").addEventListener("click", () => {
       <tr><th>Anschrift</th><td>${oder(wert("a_strasse"))}, ${oder(wert("a_plz"), "PLZ")} Hamburg</td></tr>
       <tr><th>Flurstück</th><td>${oder(wert("a_flurstueck"))}</td></tr>
       <tr><th>Gemarkung</th><td>${oder(wert("a_gemarkung"))}</td></tr>
+      <tr><th>Genauer Baumstandort</th><td>${oder(wert("a_standort_baum"), "Lage des Baumes ergänzen")}</td></tr>
       <tr><th>Eigentümer/in</th><td>${wert("a_eigentum") ? esc(wert("a_eigentum")) : esc(wert("a_name")) || oder("")} (Antragsteller/in: ${esc(wert("a_rolle"))})</td></tr>
     </table>
 
@@ -436,10 +445,13 @@ $("btn-drucken").addEventListener("click", () => {
     <p>Vorgeschlagen: ${oder(wert("a_ersatz_anzahl"), "Anzahl")} × ${oder(wert("a_ersatz_art"), "Art")}, Standort: ${oder(wert("a_ersatz_ort"))}.
     ${wertpunkte ? `Grundlage: ${wertpunkte.summe} Wertpunkte nach der Anlage zur BaumschutzVO (${esc(wertpunkte.stufe)}). ` : ""}Art und Umfang der Ersatzpflanzung legt die Behörde in der Ausnahmegenehmigung fest (§ 7 Abs. 3 BaumschutzVO).</p>
 
-    ${schutzmassnahmen.length ? `<h2>6. Vorgesehene Schutzmaßnahmen</h2><ul>${schutzmassnahmen.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+    <h2>6. Ausführung der Maßnahme</h2>
+    <p>${$("a_ausfuehrung").value === "firma" && !(wert("a_firma")) ? oder("", "Name der Fachfirma ergänzen") + " – " : ""}${esc(ausfuehrungText())}</p>
+
+    ${schutzmassnahmen.length ? `<h2>7. Vorgesehene Schutzmaßnahmen</h2><ul>${schutzmassnahmen.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 
     <h2>Anlagen</h2>
-    <ul><li>Lageplan mit Baumstandort</li><li>Fotos des Baumes</li><li>ggf. Gutachten bzw. Pläne der Baumaßnahme</li></ul>
+    <ul><li>Lageplan mit eingezeichnetem Baumstandort</li><li>Fotos des Baumes (Gesamtansicht und Maßnahmenbereich)</li><li>ggf. Gutachten bzw. Pläne der Baumaßnahme</li></ul>
 
     <p>Für Rückfragen stehe ich gern zur Verfügung.</p>
     <p>Mit freundlichen Grüßen</p>
