@@ -478,11 +478,22 @@ $("btn-karte-suche").addEventListener("click", async () => {
   }
   $("karte-hinweis").textContent = "Suche läuft …";
   try {
-    const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=de&viewbox=9.70,53.76,10.35,53.38&bounded=1&q=" + encodeURIComponent(q);
-    const antwort = await fetch(url, { headers: { Accept: "application/json" } });
-    const treffer = await antwort.json();
+    const basis = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=de&addressdetails=0&";
+    const plz = wert("a_plz");
+    const versuche = [
+      basis + new URLSearchParams({ street: wert("a_strasse"), city: "Hamburg", ...(plz ? { postalcode: plz } : {}) }),
+      basis + new URLSearchParams({ q: `${wert("a_strasse")}, ${plz} Hamburg`.replace(/\s+,/g, ",") }),
+      basis + new URLSearchParams({ q: `${wert("a_strasse")}, Hamburg` }),
+    ];
+    let treffer = [];
+    for (const url of versuche) {
+      const antwort = await fetch(url);
+      if (!antwort.ok) throw new Error(`HTTP ${antwort.status}`);
+      treffer = await antwort.json();
+      if (treffer.length) break;
+    }
     if (!treffer.length) {
-      $("karte-hinweis").textContent = "Adresse nicht gefunden. Bitte Schreibweise prüfen oder die Karte von Hand verschieben und den Baum antippen.";
+      $("karte-hinweis").textContent = "Adresse nicht gefunden. Bitte Schreibweise prüfen (z. B. „Binsenort 7c“) oder die Karte von Hand verschieben und den Baum antippen.";
       return;
     }
     const lat = Number(treffer[0].lat);
@@ -490,8 +501,8 @@ $("btn-karte-suche").addEventListener("click", async () => {
     karte.setView([lat, lon], 19);
     setzeMarker(lat, lon);
     $("karte-hinweis").textContent = "Adresse gefunden. Tippen Sie auf die Karte oder verschieben Sie den Marker auf den Baum.";
-  } catch {
-    $("karte-hinweis").textContent = "Die Adresssuche ist gerade nicht erreichbar. Sie können den Baum trotzdem auf der Karte antippen.";
+  } catch (e) {
+    $("karte-hinweis").textContent = `Die Adresssuche ist gerade nicht erreichbar (${e.message}). Sie können den Baum trotzdem auf der Karte antippen.`;
   }
 });
 
