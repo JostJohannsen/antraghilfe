@@ -37,7 +37,7 @@ const TYPES = {
 
 const SICHERHEIT = {
   "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "DENY",
 };
 

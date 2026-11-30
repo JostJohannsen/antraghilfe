@@ -450,6 +450,7 @@ async function initKarte() {
   const kacheln = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "© OpenStreetMap-Mitwirkende",
+    referrerPolicy: "strict-origin-when-cross-origin",
   }).addTo(karte);
   kacheln.once("tileerror", () => {
     $("karte-hinweis").textContent = "Die Kartenkacheln konnten nicht geladen werden. Beschreiben Sie den Standort bitte zusätzlich im Textfeld oben.";
