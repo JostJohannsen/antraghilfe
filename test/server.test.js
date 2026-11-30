@@ -29,3 +29,12 @@ test("Andere Dateien sind nicht erreichbar", async () => {
     assert.equal(r.status, 404, p);
   }
 });
+
+test("Maßnahmenkatalog enthält Fundstellen und ausgewertet-Kennzeichen", async () => {
+  const r = await fetch(base + "/api/massnahmenkatalog");
+  assert.equal(r.status, 200);
+  const k = await r.json();
+  assert.ok(k.massnahmen.length >= 10);
+  assert.ok(k.massnahmen.every((m) => m.ztv && m.titel && typeof m.ausgewertet === "boolean"));
+  assert.ok(k.massnahmen.some((m) => m.ausgewertet === false));
+});

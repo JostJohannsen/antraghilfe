@@ -308,6 +308,8 @@ function renderVoll(d) {
     });
   });
 
+  ladeKatalog();
+
   const ent = d.eingaben.schritt2?.entscheidung;
   $("foto-pflicht").classList.toggle("hidden", !(d.eingaben.schritt2?.kategorie === "baumschaeden" && ["faellung", "abgestorben", "gefahr"].includes(ent)));
   initKarte();
@@ -464,10 +466,49 @@ $("btn-karte-suche").addEventListener("click", async () => {
   }
 });
 
+// --- Maßnahmenkatalog (ZTV-Baumpflege 2017) ---
+let katalogDaten = null;
+
+function gewaehlteMassnahmen() {
+  return (speicher.lesen("antragsdaten") ?? {}).massnahmen ?? [];
+}
+
+async function ladeKatalog() {
+  const box = $("massnahmen-liste");
+  try {
+    katalogDaten ??= await (await fetch("/api/massnahmenkatalog")).json();
+  } catch {
+    box.textContent = "Der Katalog ist gerade nicht erreichbar.";
+    return;
+  }
+  const gew = new Set(gewaehlteMassnahmen());
+  box.innerHTML = katalogDaten.massnahmen.map((m) =>
+    `<label style="display:block;margin:.3rem 0"><input type="checkbox" data-mid="${esc(m.id)}"${gew.has(m.id) ? " checked" : ""}> ` +
+    `<strong>${esc(m.titel)}</strong> (ZTV ${esc(m.ztv)})<br><span class="klein">${esc(m.ausgewertet ? m.kurz : "Inhalt nachlesen – nur Überschrift hinterlegt")}</span></label>`).join("");
+  box.querySelectorAll("input[data-mid]").forEach((cb) => cb.addEventListener("change", () => {
+    const daten = speicher.lesen("antragsdaten") ?? {};
+    daten.massnahmen = [...box.querySelectorAll("input[data-mid]:checked")].map((c) => c.dataset.mid);
+    speicher.schreiben("antragsdaten", daten);
+  }));
+}
+
+function massnahmenListe() {
+  if (!katalogDaten) return [];
+  const gew = new Set(gewaehlteMassnahmen());
+  return katalogDaten.massnahmen.filter((m) => gew.has(m.id));
+}
+
+function massnahmenHtml() {
+  const l = massnahmenListe();
+  if (!l.length) return "";
+  return `<p>Vorgesehene baumpflegerische Maßnahmen (${esc(katalogDaten.quelle)}):</p><ul>${l.map((m) => `<li>${esc(m.titel)} (Abschn. ${esc(m.ztv)})</li>`).join("")}</ul>` +
+    `<p class="klein">Allgemeine Anforderungen: ${katalogDaten.allgemein.filter((a) => a.ztv !== "1.1").map((a) => esc(a.text) + " (Abschn. " + esc(a.ztv) + ")").join(" ")}</p>`;
+}
+
 function ausfuehrungText() {
   if ($("a_ausfuehrung").value !== "firma") return "Eine Fachfirma wird nach Erteilung der Genehmigung beauftragt und der Behörde namentlich mitgeteilt.";
   const firma = [wert("a_firma"), wert("a_firma_anschrift")].filter(Boolean).join(", ");
-  return `Die Maßnahme wird durch die beauftragte Fachfirma ${firma || "(Name ergänzen)"} ausgeführt. Die Baumpflegearbeiten erfolgen nach ZTV-Baumpflege 2017 durch qualifiziertes Fachpersonal (European Treeworker).`;
+  return `Die Maßnahme wird durch die beauftragte Fachfirma ${firma || "(Name ergänzen)"} ausgeführt. Die Baumpflegearbeiten erfolgen nach ZTV-Baumpflege 2017 durch qualifiziertes Fachpersonal. Das Arbeitsverfahren wird so gewählt, dass Schäden am Baum, im Wurzelbereich und im Baumumfeld vermieden werden (ZTV-Baumpflege 2017, Abschn. 3.1.1); artenschutzrechtliche Belange werden beachtet (Abschn. 3.1.2).`;
 }
 
 function antragAlsText() {
@@ -481,6 +522,7 @@ function antragAlsText() {
     `Zeitpunkt: ${wert("a_zeitpunkt")}`,
     `Ersatzpflanzung: ${wert("a_ersatz_anzahl")} × ${wert("a_ersatz_art")}, Standort ${wert("a_ersatz_ort")}`,
     `Ausführung: ${ausfuehrungText()}`,
+    ...(massnahmenListe().length ? [`Baumpflegerische Maßnahmen (ZTV-Baumpflege 2017): ${massnahmenListe().map((m) => `${m.titel} (Abschn. ${m.ztv})`).join("; ")}`] : []),
   ].join("\n");
 }
 
@@ -530,6 +572,7 @@ $("btn-drucken").addEventListener("click", () => {
 
     <h2>6. Ausführung der Maßnahme</h2>
     <p>${$("a_ausfuehrung").value === "firma" && !(wert("a_firma")) ? oder("", "Name der Fachfirma ergänzen") + " – " : ""}${esc(ausfuehrungText())}</p>
+    ${massnahmenHtml()}
 
     ${schutzmassnahmen.length ? `<h2>7. Vorgesehene Schutzmaßnahmen</h2><ul>${schutzmassnahmen.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 
