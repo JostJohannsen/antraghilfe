@@ -308,6 +308,10 @@ function renderVoll(d) {
     });
   });
 
+  const ent = d.eingaben.schritt2?.entscheidung;
+  $("foto-pflicht").classList.toggle("hidden", !(d.eingaben.schritt2?.kategorie === "baumschaeden" && ["faellung", "abgestorben", "gefahr"].includes(ent)));
+  initKarte();
+
   if (d.eingaben.schritt2?.kategorie === "baumschaeden" && d.eingaben.schritt2.entscheidung === "faellung") {
     $("card-wertpunkte").classList.remove("hidden");
   }
@@ -383,6 +387,83 @@ function massnahmeText() {
   return { faellung: "Fällung", abgestorben: "Beseitigung eines abgestorbenen Baumes", gefahr: "Maßnahme zur Gefahrenabwehr" }[s2.entscheidung] ?? "eingehende Untersuchung";
 }
 
+// --- Karte: Adresssuche und Markierung des Baumstandortes ---
+let karte = null;
+let baumMarker = null;
+
+function speichereKoordinaten(lat, lon) {
+  $("a_lat").value = lat.toFixed(6);
+  $("a_lon").value = lon.toFixed(6);
+  const daten = speicher.lesen("antragsdaten") ?? {};
+  daten.a_lat = $("a_lat").value;
+  daten.a_lon = $("a_lon").value;
+  speicher.schreiben("antragsdaten", daten);
+  $("karte-koord").textContent = `Markierter Baumstandort: ${$("a_lat").value}, ${$("a_lon").value} (WGS 84)`;
+}
+
+function setzeMarker(lat, lon) {
+  if (!baumMarker) {
+    baumMarker = window.L.marker([lat, lon], { draggable: true }).addTo(karte);
+    baumMarker.on("dragend", (e) => {
+      const p = e.target.getLatLng();
+      speichereKoordinaten(p.lat, p.lng);
+    });
+  } else {
+    baumMarker.setLatLng([lat, lon]);
+  }
+  speichereKoordinaten(lat, lon);
+}
+
+function initKarte() {
+  if (karte) return;
+  if (!window.L) {
+    $("karte-hinweis").textContent = "Die Karte konnte nicht geladen werden. Beschreiben Sie den Standort bitte im Textfeld oben.";
+    return;
+  }
+  karte = window.L.map("karte").setView([53.55, 9.99], 11);
+  window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "© OpenStreetMap-Mitwirkende",
+  }).addTo(karte);
+  karte.on("click", (e) => setzeMarker(e.latlng.lat, e.latlng.lng));
+  if ($("a_lat").value && $("a_lon").value) {
+    const lat = Number($("a_lat").value);
+    const lon = Number($("a_lon").value);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      setzeMarker(lat, lon);
+      karte.setView([lat, lon], 18);
+    }
+  }
+  setTimeout(() => karte.invalidateSize(), 200);
+}
+
+$("btn-karte-suche").addEventListener("click", async () => {
+  initKarte();
+  if (!karte) return;
+  const q = `${wert("a_strasse")}, ${wert("a_plz")} Hamburg`;
+  if (!wert("a_strasse")) {
+    $("karte-hinweis").textContent = "Bitte zuerst Straße und Hausnummer eintragen.";
+    return;
+  }
+  $("karte-hinweis").textContent = "Suche läuft …";
+  try {
+    const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=de&viewbox=9.70,53.76,10.35,53.38&bounded=1&q=" + encodeURIComponent(q);
+    const antwort = await fetch(url, { headers: { Accept: "application/json" } });
+    const treffer = await antwort.json();
+    if (!treffer.length) {
+      $("karte-hinweis").textContent = "Adresse nicht gefunden. Bitte Schreibweise prüfen oder die Karte von Hand verschieben und den Baum antippen.";
+      return;
+    }
+    const lat = Number(treffer[0].lat);
+    const lon = Number(treffer[0].lon);
+    karte.setView([lat, lon], 19);
+    setzeMarker(lat, lon);
+    $("karte-hinweis").textContent = "Adresse gefunden. Tippen Sie auf die Karte oder verschieben Sie den Marker auf den Baum.";
+  } catch {
+    $("karte-hinweis").textContent = "Die Adresssuche ist gerade nicht erreichbar. Sie können den Baum trotzdem auf der Karte antippen.";
+  }
+});
+
 function ausfuehrungText() {
   if ($("a_ausfuehrung").value !== "firma") return "Eine Fachfirma wird nach Erteilung der Genehmigung beauftragt und der Behörde namentlich mitgeteilt.";
   const firma = [wert("a_firma"), wert("a_firma_anschrift")].filter(Boolean).join(", ");
@@ -393,7 +474,7 @@ function antragAlsText() {
   return [
     `Antragsteller/in: ${wert("a_name")}, ${wert("a_anschrift")}, Tel. ${wert("a_telefon")}, ${wert("a_email")}`,
     `Standort: ${wert("a_strasse")}, ${wert("a_plz")} Hamburg, Flurstück ${wert("a_flurstueck")}, Gemarkung ${wert("a_gemarkung")}, Bezirk ${wert("a_bezirk")}`,
-    `Genauer Baumstandort: ${wert("a_standort_baum")}`,
+    `Genauer Baumstandort: ${wert("a_standort_baum")}${wert("a_lat") ? ` (Koordinaten WGS 84: ${wert("a_lat")}, ${wert("a_lon")})` : ""}`,
     `Baum: ${wert("a_art")}, ${baumMasse()}, Kronendurchmesser ${wert("a_krone")} m`,
     `Maßnahme: ${massnahmeText()}`,
     `Grund: ${wert("a_grund")}`,
@@ -407,6 +488,7 @@ $("btn-drucken").addEventListener("click", () => {
   const heute = new Date().toLocaleDateString("de-DE");
   const s2 = vollDaten.schritt2;
   // In den Antrag gehören nur konkrete Schutzmaßnahmen (DIN 18920), keine internen Hinweise wie Ausnahmegründe oder Gebühren.
+  const fotoPflicht = vollDaten.eingaben?.schritt2?.kategorie === "baumschaeden" && ["faellung", "abgestorben", "gefahr"].includes(vollDaten.eingaben.schritt2.entscheidung);
   const schutzmassnahmen = (s2?.zusatzauflagen ?? []).filter((a) => /DIN 18920/.test(a));
   $("antrag-dokument").innerHTML = `
     <div class="absender">${oder(wert("a_name"), "Name")}<br>${oder(wert("a_anschrift"), "Anschrift")}<br>
@@ -426,6 +508,7 @@ $("btn-drucken").addEventListener("click", () => {
       <tr><th>Flurstück</th><td>${oder(wert("a_flurstueck"))}</td></tr>
       <tr><th>Gemarkung</th><td>${oder(wert("a_gemarkung"))}</td></tr>
       <tr><th>Genauer Baumstandort</th><td>${oder(wert("a_standort_baum"), "Lage des Baumes ergänzen")}</td></tr>
+      ${wert("a_lat") ? `<tr><th>Koordinaten</th><td>${esc(wert("a_lat"))}, ${esc(wert("a_lon"))} (WGS 84), <a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(wert("a_lat"))}&mlon=${encodeURIComponent(wert("a_lon"))}#map=19/${encodeURIComponent(wert("a_lat"))}/${encodeURIComponent(wert("a_lon"))}">Karte</a></td></tr>` : ""}
       <tr><th>Eigentümer/in</th><td>${wert("a_eigentum") ? esc(wert("a_eigentum")) : esc(wert("a_name")) || oder("")} (Antragsteller/in: ${esc(wert("a_rolle"))})</td></tr>
     </table>
 
@@ -451,7 +534,7 @@ $("btn-drucken").addEventListener("click", () => {
     ${schutzmassnahmen.length ? `<h2>7. Vorgesehene Schutzmaßnahmen</h2><ul>${schutzmassnahmen.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 
     <h2>Anlagen</h2>
-    <ul><li>Lageplan mit eingezeichnetem Baumstandort</li><li>Fotos des Baumes (Gesamtansicht und Maßnahmenbereich)</li><li>ggf. Gutachten bzw. Pläne der Baumaßnahme</li></ul>
+    <ul><li>Lageplan mit eingezeichnetem Baumstandort</li><li>Fotos des Baumes (Gesamtansicht und Maßnahmenbereich)${fotoPflicht ? (wert("a_foto") === "ja" ? " – erforderlich bei Fällung, liegt bei" : ' – <span class="luecke">erforderlich bei Fällung: Foto ergänzen</span>') : ""}</li><li>ggf. Gutachten bzw. Pläne der Baumaßnahme</li></ul>
 
     <p>Für Rückfragen stehe ich gern zur Verfügung.</p>
     <p>Mit freundlichen Grüßen</p>

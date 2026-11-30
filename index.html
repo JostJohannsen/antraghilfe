@@ -7,6 +7,8 @@
 <meta name="description" content="Prüfen Sie kostenlos, ob Ihr Baum nach der Hamburger Baumschutzverordnung geschützt ist – und erstellen Sie den passenden Antrag.">
 <link rel="icon" href="src/logo.jpg">
 <link rel="stylesheet" href="src/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -224,6 +226,13 @@
             <label for="a_standort_baum">Genauer Standort des Baumes auf dem Grundstück</label>
             <input type="text" id="a_standort_baum" placeholder="z. B. Baum Nr. 3, Vorgarten, ca. 4 m südlich der Hauswand, an der Grenze zu Nr. 12">
           </div>
+          <div class="field">
+            <button type="button" class="secondary" id="btn-karte-suche">Adresse auf der Karte suchen</button>
+            <p class="klein" id="karte-hinweis">Straße, Hausnummer und PLZ oben eintragen, dann suchen. Tippen Sie anschließend auf die Karte, um den Baum zu markieren. Der Marker lässt sich verschieben.</p>
+            <div id="karte" style="height:320px;border-radius:8px;border:1px solid var(--border, #ccc)"></div>
+            <p class="klein" id="karte-koord"></p>
+            <input type="hidden" id="a_lat"><input type="hidden" id="a_lon">
+          </div>
         </fieldset>
         <fieldset>
           <legend>Baum</legend>
@@ -247,6 +256,14 @@
             <div class="field"><label for="a_firma">Fachfirma (Name)</label><input type="text" id="a_firma"></div>
             <div class="field"><label for="a_firma_anschrift">Anschrift der Fachfirma</label><input type="text" id="a_firma_anschrift"></div>
           </div>
+          <div class="field">
+            <label for="a_foto">Fotos des Baumes</label>
+            <select id="a_foto">
+              <option value="nein">Fotos noch nicht vorhanden</option>
+              <option value="ja">Fotos liegen bei (Gesamtansicht und Maßnahmenbereich)</option>
+            </select>
+          </div>
+          <p class="hinweis-box hidden" id="foto-pflicht"><strong>Bei Fällungen ist ein Foto des Baumes erforderlich.</strong> Fügen Sie dem Antrag mindestens eine Gesamtaufnahme bei.</p>
           <p class="klein">Dem Antrag beifügen: Fotos des Baumes (Gesamtansicht und Maßnahmenbereich) sowie einen Lageplan mit eingezeichnetem Baumstandort. Die Fotos werden hier nicht hochgeladen; Sie fügen sie dem Antrag selbst bei.</p>
         </fieldset>
         <fieldset>
