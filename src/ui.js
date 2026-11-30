@@ -324,7 +324,7 @@ function renderVoll(d) {
     link.addEventListener("click", (ev) => {
       if (!d.kontaktEmail) {
         ev.preventDefault();
-        meldung("Das Sachverständigenbüro meldet sich innerhalb von bis zu 3 Werktagen bei Ihnen über die bei der Zahlung angegebene E-Mail-Adresse.", "ok");
+        meldung("Das Sachverständigenbüro meldet sich innerhalb von bis zu 5 Werktagen bei Ihnen über die bei der Zahlung angegebene E-Mail-Adresse.", "ok");
         return;
       }
       link.href = `mailto:${encodeURIComponent(d.kontaktEmail)}?subject=${encodeURIComponent("Prüfauftrag Antraghilfe")}&body=${encodeURIComponent(antragAlsText())}`;
