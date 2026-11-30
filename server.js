@@ -8,6 +8,7 @@
 //   PREISE_INKL_MWST          "ja" (Standard) | "nein" (Kleinunternehmer)
 //   PUBLIC_URL                z. B. https://antraghilfe-production.up.railway.app
 //   KONTAKT_EMAIL             Empfänger für Prüfaufträge (Stufe 3)
+import { katalog } from "./lib/massnahmenkatalog.js";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
@@ -65,6 +66,10 @@ function basisUrl(req, env) {
 
 async function api(req, res, pfad, { env, fetchFn }) {
   const stripeOpts = { env, fetchFn };
+
+  if (pfad === "/api/massnahmenkatalog" && req.method === "GET") {
+    return json(res, 200, katalog());
+  }
 
   if (pfad === "/api/tarife" && req.method === "GET") {
     return json(res, 200, { tarife: tarifUebersicht(env), bezahlungAktiv: stripeAktiv(env) });
