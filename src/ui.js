@@ -416,17 +416,44 @@ function setzeMarker(lat, lon) {
   speichereKoordinaten(lat, lon);
 }
 
-function initKarte() {
+function ladeSkript(src) {
+  return new Promise((ok, fehler) => {
+    const el = document.createElement("script");
+    el.src = src;
+    el.onload = ok;
+    el.onerror = fehler;
+    document.head.appendChild(el);
+  });
+}
+
+// Leaflet von unpkg; falls blockiert, zweiter Versuch über jsDelivr.
+async function sorgeFuerLeaflet() {
+  if (window.L) return true;
+  try {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";
+    document.head.appendChild(css);
+    await ladeSkript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js");
+  } catch { /* Meldung unten */ }
+  return Boolean(window.L);
+}
+
+async function initKarte() {
   if (karte) return;
-  if (!window.L) {
-    $("karte-hinweis").textContent = "Die Karte konnte nicht geladen werden. Beschreiben Sie den Standort bitte im Textfeld oben.";
+  if (!(await sorgeFuerLeaflet())) {
+    $("karte-hinweis").textContent = "Die Karte konnte nicht geladen werden (Kartenbibliothek blockiert, z. B. durch Werbeblocker oder Netzwerk). Beschreiben Sie den Standort bitte im Textfeld oben.";
     return;
   }
+  if (karte) return;
   karte = window.L.map("karte").setView([53.55, 9.99], 11);
-  window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const kacheln = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "© OpenStreetMap-Mitwirkende",
   }).addTo(karte);
+  kacheln.once("tileerror", () => {
+    $("karte-hinweis").textContent = "Die Kartenkacheln konnten nicht geladen werden. Beschreiben Sie den Standort bitte zusätzlich im Textfeld oben.";
+  });
   karte.on("click", (e) => setzeMarker(e.latlng.lat, e.latlng.lng));
   if ($("a_lat").value && $("a_lon").value) {
     const lat = Number($("a_lat").value);
@@ -437,10 +464,11 @@ function initKarte() {
     }
   }
   setTimeout(() => karte.invalidateSize(), 200);
+  window.addEventListener("resize", () => karte.invalidateSize());
 }
 
 $("btn-karte-suche").addEventListener("click", async () => {
-  initKarte();
+  await initKarte();
   if (!karte) return;
   const q = `${wert("a_strasse")}, ${wert("a_plz")} Hamburg`;
   if (!wert("a_strasse")) {
