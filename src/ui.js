@@ -467,7 +467,7 @@ $("btn-karte-suche").addEventListener("click", async () => {
 function ausfuehrungText() {
   if ($("a_ausfuehrung").value !== "firma") return "Eine Fachfirma wird nach Erteilung der Genehmigung beauftragt und der Behörde namentlich mitgeteilt.";
   const firma = [wert("a_firma"), wert("a_firma_anschrift")].filter(Boolean).join(", ");
-  return `Die Maßnahme wird durch die beauftragte Fachfirma ${firma || "(Name ergänzen)"} ausgeführt. Die Baumpflegearbeiten erfolgen nach ZTV-Baumpflege 2017 durch qualifiziertes Fachpersonal (European Treeworker).`;
+  return `Die Maßnahme wird durch die beauftragte Fachfirma ${firma || "(Name ergänzen)"} ausgeführt. Die Baumpflegearbeiten erfolgen nach ZTV-Baumpflege 2017 durch qualifiziertes Fachpersonal. Das Arbeitsverfahren wird so gewählt, dass Schäden am Baum, im Wurzelbereich und im Baumumfeld vermieden werden (ZTV-Baumpflege 2017, Abschn. 3.1.1); artenschutzrechtliche Belange werden beachtet (Abschn. 3.1.2).`;
 }
 
 function antragAlsText() {
