@@ -8,6 +8,7 @@
 //   PREISE_INKL_MWST          "ja" (Standard) | "nein" (Kleinunternehmer)
 //   PUBLIC_URL                z. B. https://antraghilfe-production.up.railway.app
 //   KONTAKT_EMAIL             Empfänger für Prüfaufträge (Stufe 3)
+import { timingSafeEqual } from "node:crypto";
 import { katalog } from "./lib/massnahmenkatalog.js";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -125,7 +126,20 @@ async function api(req, res, pfad, { env, fetchFn }) {
   }
 
   if (pfad === "/api/ergebnis" && req.method === "GET") {
-    const id = new URL(req.url, "http://x").searchParams.get("session_id") ?? "";
+    const q = new URL(req.url, "http://x").searchParams;
+    // Testzugang ohne Zahlung: nur aktiv, wenn VORSCHAU_CODE (mind. 12 Zeichen) gesetzt ist.
+    const code = q.get("vorschau");
+    if (code !== null) {
+      const soll = env.VORSCHAU_CODE ?? "";
+      const a = Buffer.from(code), b = Buffer.from(soll);
+      if (soll.length < 12 || a.length !== b.length || !timingSafeEqual(a, b)) return json(res, 403, { fehler: "Kein Zugriff." });
+      const ergebnis = vollauswertung({
+        schritt1: { wuchsform: "einzelbaum", stammumfang_cm: 150 },
+        schritt2: { kategorie: "baumschaeden", entscheidung: "faellung" },
+      });
+      return json(res, 200, { tarif: "antrag", tarifName: "Vorschau (Test, keine Zahlung)", ...ergebnis, kontaktEmail: null });
+    }
+    const id = q.get("session_id") ?? "";
     const session = await bezahlteSession(id);
     if (!session) return;
     const tarif = TARIFE[session.metadata?.tarif];

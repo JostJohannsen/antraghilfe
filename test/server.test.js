@@ -38,3 +38,16 @@ test("Maßnahmenkatalog enthält Fundstellen und ausgewertet-Kennzeichen", async
   assert.ok(k.massnahmen.every((m) => m.ztv && m.titel && typeof m.ausgewertet === "boolean"));
   assert.ok(k.massnahmen.some((m) => m.ausgewertet === false));
 });
+
+test("Vorschau-Zugang: ohne VORSCHAU_CODE gesperrt, mit Code offen", async () => {
+  const r1 = await fetch(base + "/api/ergebnis?vorschau=irgendwas123456");
+  assert.equal(r1.status, 403);
+  const s2 = createServer({ env: { VORSCHAU_CODE: "geheimer-test-code-1" } });
+  await new Promise((r) => s2.listen(0, "127.0.0.1", r));
+  const b2 = `http://127.0.0.1:${s2.address().port}`;
+  assert.equal((await fetch(b2 + "/api/ergebnis?vorschau=falsch-falsch-falsch")).status, 403);
+  const ok = await fetch(b2 + "/api/ergebnis?vorschau=geheimer-test-code-1");
+  assert.equal(ok.status, 200);
+  assert.match((await ok.json()).tarifName, /Vorschau/);
+  s2.close();
+});

@@ -621,13 +621,14 @@ async function start() {
   const params = new URLSearchParams(location.search);
   if (params.get("abgebrochen")) meldung("Die Zahlung wurde abgebrochen. Sie können es jederzeit erneut versuchen.");
   const sessionId = params.get("session_id");
-  if (sessionId) {
+  const vorschau = params.get("vorschau");
+  if (sessionId || vorschau) {
     try {
-      vollDaten = await apiAufruf(`/api/ergebnis?session_id=${encodeURIComponent(sessionId)}`);
+      vollDaten = await apiAufruf(vorschau ? `/api/ergebnis?vorschau=${encodeURIComponent(vorschau)}` : `/api/ergebnis?session_id=${encodeURIComponent(sessionId)}`);
       $("bereich-check").classList.add("hidden");
       $("bereich-voll").classList.remove("hidden");
       renderVoll(vollDaten);
-      meldung("Vielen Dank für Ihre Zahlung. Die Rechnung erhalten Sie per E-Mail. Bitte speichern Sie diese Seite als Lesezeichen, um später wieder darauf zuzugreifen.", "ok");
+      if (!vorschau) meldung("Vielen Dank für Ihre Zahlung. Die Rechnung erhalten Sie per E-Mail. Bitte speichern Sie diese Seite als Lesezeichen, um später wieder darauf zuzugreifen.", "ok");
       return;
     } catch (e) {
       meldung(e.message);
