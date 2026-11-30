@@ -30,6 +30,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); line-height: 1.5; }
+body { overflow-wrap: break-word; hyphens: auto; }
 .wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
 header.page { margin-bottom: 32px; }
 header.page h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.6rem, 4vw, 2.1rem); margin: 0 0 8px; text-wrap: balance; }
